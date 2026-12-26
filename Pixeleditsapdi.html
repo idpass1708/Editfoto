@@ -1,0 +1,3145 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>PixelForge — Editor Foto Cerdas</title>
+<style>
+/* ================= VARIABEL & TEMA ================= */
+:root{
+  --bg:#16161a; --bg-2:#1e1e23; --bg-3:#26262d; --bg-4:#30303a;
+  --border:#383843; --text:#ececf0; --text-dim:#9a9aa8; --text-faint:#6b6b78;
+  --accent:#4a9eff; --accent-hi:#6bb0ff; --accent-lo:#2d7de0;
+  --danger:#ff5a5a; --ok:#4ade80; --warn:#fbbf24;
+  --shadow:0 8px 28px rgba(0,0,0,.45);
+  --radius:10px; --radius-sm:7px;
+  --header-h:52px; --nav-h:60px; --thumb-h:88px;
+}
+[data-theme="light"]{
+  --bg:#f4f4f7; --bg-2:#ffffff; --bg-3:#f0f0f4; --bg-4:#e6e6ec;
+  --border:#d9d9e2; --text:#18181d; --text-dim:#5f5f6c; --text-faint:#9090a0;
+  --accent:#0d6efd; --accent-hi:#3a89ff; --accent-lo:#0a58ca;
+  --shadow:0 8px 28px rgba(30,40,80,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--text);
+  font-size:14px; line-height:1.4;
+  overflow:hidden;
+  height:100dvh;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .25s,color .25s;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ================= LAYOUT ================= */
+#app{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+
+header{
+  height:var(--header-h); flex-shrink:0;
+  display:flex;align-items:center;gap:8px;padding:0 12px;
+  background:var(--bg-2);border-bottom:1px solid var(--border);
+  z-index:30;
+}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:-.2px;margin-right:6px}
+.brand svg{color:var(--accent)}
+.header-spacer{flex:1}
+.hbtn{
+  height:36px;min-width:36px;padding:0 10px;border-radius:var(--radius-sm);
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  color:var(--text-dim);font-size:13px;font-weight:500;
+  transition:background .15s,color .15s;
+}
+.hbtn:hover{background:var(--bg-3);color:var(--text)}
+.hbtn:active{background:var(--bg-4)}
+.hbtn:disabled{opacity:.35;pointer-events:none}
+.hbtn.primary{background:var(--accent);color:#fff}
+.hbtn.primary:hover{background:var(--accent-hi)}
+.hbtn svg{width:18px;height:18px;flex-shrink:0}
+.hbtn .lbl{display:none}
+@media(min-width:900px){.hbtn .lbl{display:inline}}
+
+main{
+  flex:1; min-height:0; display:flex; overflow:hidden;
+}
+
+/* Sidebar kiri (tools) */
+#toolSidebar{
+  width:250px; flex-shrink:0; background:var(--bg-2);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.sidebar-scroll{overflow-y:auto;flex:1;padding:8px}
+.tool-cat{margin-bottom:4px}
+.tool-cat-head{
+  width:100%;display:flex;align-items:center;gap:8px;
+  padding:8px 10px;border-radius:var(--radius-sm);
+  font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;
+  color:var(--text-faint);background:none;
+  transition:background .15s;
+}
+.tool-cat-head:hover{background:var(--bg-3)}
+.tool-cat-head .chev{transition:transform .2s;margin-left:auto}
+.tool-cat.collapsed .chev{transform:rotate(-90deg)}
+.tool-cat.collapsed .tool-list{display:none}
+.tool-list{display:flex;flex-direction:column;gap:2px;padding:2px 0 6px}
+.tool-item{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:var(--radius-sm);
+  color:var(--text-dim);font-size:13px;font-weight:500;text-align:left;
+  transition:background .15s,color .15s;
+}
+.tool-item:hover{background:var(--bg-3);color:var(--text)}
+.tool-item.active{background:var(--accent);color:#fff}
+.tool-item svg{width:18px;height:18px;flex-shrink:0}
+.tool-item .ti-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Area kanvas */
+#canvasArea{
+  flex:1;min-width:0;position:relative;
+  background:
+    linear-gradient(45deg,var(--bg-3) 25%,transparent 25%,transparent 75%,var(--bg-3) 75%),
+    linear-gradient(45deg,var(--bg-3) 25%,var(--bg-2) 25%,var(--bg-2) 75%,var(--bg-3) 75%);
+  background-size:20px 20px; background-position:0 0,10px 10px;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden; touch-action:none;
+}
+#stage{
+  position:relative; transform-origin:0 0;
+  will-change:transform;
+  transition:transform .12s ease-out;
+}
+#previewCanvas{display:block;max-width:none;border-radius:2px;box-shadow:var(--shadow)}
+#cropOverlay{position:absolute;inset:0;pointer-events:none}
+#cropBox{
+  position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);
+  pointer-events:auto;cursor:move;
+  touch-action:none;
+}
+#cropBox .grid{position:absolute;inset:0;pointer-events:none}
+#cropBox .grid i{position:absolute;background:rgba(255,255,255,.4)}
+#cropBox .grid i.v1{left:33.33%;top:0;bottom:0;width:1px}
+#cropBox .grid i.v2{left:66.66%;top:0;bottom:0;width:1px}
+#cropBox .grid i.h1{top:33.33%;left:0;right:0;height:1px}
+#cropBox .grid i.h2{top:66.66%;left:0;right:0;height:1px}
+.handle{
+  position:absolute;width:14px;height:14px;background:#fff;border-radius:3px;
+  box-shadow:0 0 4px rgba(0,0,0,.5);touch-action:none;
+}
+.handle[data-dir="nw"]{left:-7px;top:-7px;cursor:nwse-resize}
+.handle[data-dir="n"]{left:50%;top:-7px;margin-left:-7px;cursor:ns-resize}
+.handle[data-dir="ne"]{right:-7px;top:-7px;cursor:nesw-resize}
+.handle[data-dir="e"]{right:-7px;top:50%;margin-top:-7px;cursor:ew-resize}
+.handle[data-dir="se"]{right:-7px;bottom:-7px;cursor:nwse-resize}
+.handle[data-dir="s"]{left:50%;bottom:-7px;margin-left:-7px;cursor:ns-resize}
+.handle[data-dir="sw"]{left:-7px;bottom:-7px;cursor:nesw-resize}
+.handle[data-dir="w"]{left:-7px;top:50%;margin-top:-7px;cursor:ew-resize}
+
+#histogram{
+  position:absolute;left:12px;bottom:12px;
+  width:220px;height:80px;border-radius:var(--radius-sm);
+  background:rgba(0,0,0,.55);backdrop-filter:blur(6px);
+  border:1px solid var(--border);pointer-events:none;
+}
+#histogram canvas{width:100%;height:100%;display:block}
+#zoomControls{
+  position:absolute;right:12px;bottom:12px;
+  display:flex;flex-direction:column;gap:4px;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(6px);
+  border-radius:var(--radius-sm);border:1px solid var(--border);
+  padding:4px;
+}
+#zoomControls button{
+  width:34px;height:34px;border-radius:5px;color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:600;
+  transition:background .15s;
+}
+#zoomControls button:hover{background:rgba(255,255,255,.15)}
+#zoomLabel{
+  color:#fff;font-size:11px;text-align:center;padding:2px 0;font-variant-numeric:tabular-nums;
+}
+#emptyState{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;
+  color:var(--text-dim);text-align:center;padding:24px;pointer-events:none;
+}
+#emptyState .dropzone{
+  border:2px dashed var(--border);border-radius:16px;padding:36px 28px;
+  max-width:340px;pointer-events:auto;transition:border-color .2s,background .2s;
+}
+#emptyState.dragover .dropzone{border-color:var(--accent);background:rgba(74,158,255,.08)}
+#emptyState svg{opacity:.6;margin-bottom:8px}
+#emptyState h2{font-size:17px;color:var(--text);font-weight:600}
+#emptyState p{font-size:13px;margin-top:6px}
+#emptyState .btn-row{display:flex;gap:8px;margin-top:16px;justify-content:center;flex-wrap:wrap}
+#emptyState button{
+  padding:10px 18px;border-radius:var(--radius-sm);font-weight:600;font-size:13px;
+  background:var(--accent);color:#fff;transition:background .15s;
+}
+#emptyState button:hover{background:var(--accent-hi)}
+#emptyState button.ghost{background:var(--bg-4);color:var(--text)}
+#emptyState button.ghost:hover{background:var(--border)}
+
+/* Panel properti kanan */
+#propsPanel{
+  width:290px;flex-shrink:0;background:var(--bg-2);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+#propsPanel .panel-head{
+  padding:12px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+#propsPanel .panel-head h3{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+#propsPanel .panel-head h3 svg{width:16px;height:16px;color:var(--accent)}
+.panel-body{flex:1;overflow-y:auto;padding:14px 16px}
+
+/* Panel properti (komponen) */
+.field{margin-bottom:16px}
+.field-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text-dim);margin-bottom:6px}
+.field-label b{color:var(--text);font-variant-numeric:tabular-nums;font-weight:600}
+.slider{
+  -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;
+  background:var(--bg-4);outline:none;
+}
+.slider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--accent);cursor:pointer;border:2px solid var(--bg-2);
+  box-shadow:0 1px 4px rgba(0,0,0,.4);
+}
+.slider::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;background:var(--accent);
+  cursor:pointer;border:2px solid var(--bg-2);
+}
+.dual{display:flex;gap:8px}
+.dual > *{flex:1;min-width:0}
+.input,select.input{
+  width:100%;padding:8px 10px;border-radius:var(--radius-sm);
+  background:var(--bg-3);border:1px solid var(--border);
+  color:var(--text);font-size:13px;transition:border-color .15s;
+}
+.input:focus{border-color:var(--accent);outline:none}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  padding:6px 11px;border-radius:20px;background:var(--bg-3);
+  border:1px solid var(--border);font-size:12px;font-weight:500;
+  color:var(--text-dim);transition:all .15s;
+}
+.chip:hover{background:var(--bg-4);color:var(--text)}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{
+  padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;
+  background:var(--bg-3);border:1px solid var(--border);color:var(--text);
+  transition:background .15s;
+}
+.btn:hover{background:var(--bg-4)}
+.btn.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.accent:hover{background:var(--accent-hi)}
+.btn.block{width:100%}
+.btn.sm{padding:5px 10px;font-size:12px}
+.row{display:flex;align-items:center;gap:8px}
+.row.between{justify-content:space-between}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.hint{font-size:11px;color:var(--text-faint);margin-top:4px;line-height:1.3}
+.kv{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;color:var(--text-dim)}
+.kv b{color:var(--text);font-weight:500}
+
+/* Filter grid */
+.filter-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.filter-item{
+  border-radius:var(--radius-sm);overflow:hidden;position:relative;
+  aspect-ratio:1;background:var(--bg-3);border:2px solid transparent;
+  transition:border-color .15s;
+}
+.filter-item:hover{border-color:var(--border)}
+.filter-item.active{border-color:var(--accent)}
+.filter-item canvas{width:100%;height:100%;display:block;object-fit:cover}
+.filter-item .fname{
+  position:absolute;left:0;right:0;bottom:0;padding:3px 5px;
+  font-size:10px;font-weight:600;text-align:center;
+  background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* Rasio preset */
+.ratio-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ratio-item{
+  padding:8px 4px;border-radius:var(--radius-sm);text-align:center;
+  background:var(--bg-3);border:1px solid var(--border);
+  font-size:11px;font-weight:600;color:var(--text-dim);
+  transition:all .15s;line-height:1.2;
+}
+.ratio-item:hover{background:var(--bg-4);color:var(--text)}
+.ratio-item.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.ratio-item .rshape{
+  display:block;margin:0 auto 4px;background:currentColor;
+  opacity:.5;border:1.5px solid currentColor;
+}
+.ratio-item.active .rshape{opacity:.9}
+
+/* Footer thumbnails */
+footer#thumbs{
+  height:var(--thumb-h);flex-shrink:0;
+  background:var(--bg-2);border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;padding:0 12px;
+  overflow-x:auto;overflow-y:hidden;
+}
+#thumbs .thumb{
+  height:64px;width:64px;border-radius:var(--radius-sm);
+  background:var(--bg-3);flex-shrink:0;overflow:hidden;
+  border:2px solid transparent;position:relative;
+  transition:border-color .15s;
+}
+#thumbs .thumb.active{border-color:var(--accent)}
+#thumbs .thumb canvas{width:100%;height:100%;object-fit:cover;display:block}
+#thumbs .thumb .thumb-x{
+  position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;
+  background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:18px;
+  text-align:center;opacity:0;transition:opacity .15s;
+}
+#thumbs .thumb:hover .thumb-x{opacity:1}
+#thumbs .thumb-add{
+  height:64px;width:64px;border-radius:var(--radius-sm);
+  border:2px dashed var(--border);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-faint);font-size:22px;transition:all .15s;
+}
+#thumbs .thumb-add:hover{border-color:var(--accent);color:var(--accent)}
+#thumbs .thumb-info{
+  font-size:11px;color:var(--text-dim);margin-left:8px;flex-shrink:0;
+  max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* Bottom nav (mobile) */
+#mobileNav{display:none}
+
+/* Overlay: toast */
+#toast{
+  position:fixed;left:50%;bottom:calc(20px + var(--nav-h));transform:translateX(-50%) translateY(20px);
+  background:var(--bg-4);border:1px solid var(--border);
+  padding:10px 18px;border-radius:24px;font-size:13px;font-weight:500;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;z-index:100;
+  max-width:90vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:var(--danger);border-color:var(--danger);color:#fff}
+
+/* Overlay: loading */
+#loading{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;z-index:90;
+}
+#loading.show{display:flex}
+#loading .box{
+  background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:22px 30px;display:flex;flex-direction:column;align-items:center;gap:12px;
+  box-shadow:var(--shadow);
+}
+.spinner{
+  width:28px;height:28px;border:3px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading .txt{font-size:13px;color:var(--text-dim)}
+
+/* Overlay: search palette */
+#searchPalette{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);
+  display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:95;
+}
+#searchPalette.show{display:flex}
+#searchPalette .box{
+  width:min(480px,92vw);background:var(--bg-2);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;
+}
+#searchPalette input{
+  width:100%;padding:16px 20px;background:transparent;border:none;
+  border-bottom:1px solid var(--border);font-size:15px;outline:none;
+}
+#searchPalette .results{max-height:50vh;overflow-y:auto;padding:6px}
+#searchPalette .res-item{
+  width:100%;display:flex;align-items:center;gap:12px;
+  padding:10px 14px;border-radius:var(--radius-sm);
+  font-size:13px;text-align:left;color:var(--text-dim);
+  transition:background .12s;
+}
+#searchPalette .res-item:hover,#searchPalette .res-item.sel{background:var(--bg-3);color:var(--text)}
+#searchPalette .res-item svg{width:18px;height:18px;flex-shrink:0}
+#searchPalette .res-item .cat{font-size:11px;color:var(--text-faint);margin-left:auto}
+
+/* Modal export */
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;z-index:95;padding:16px;
+}
+.modal.show{display:flex}
+.modal .box{
+  width:min(440px,94vw);background:var(--bg-2);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow);max-height:90vh;overflow-y:auto;
+}
+.modal .box-head{
+  padding:16px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal .box-head h3{font-size:15px;font-weight:600}
+.modal .box-body{padding:18px 20px}
+.modal .box-foot{
+  padding:14px 20px;border-top:1px solid var(--border);
+  display:flex;gap:8px;justify-content:flex-end;
+}
+.close-x{width:32px;height:32px;border-radius:var(--radius-sm);color:var(--text-dim);
+  display:flex;align-items:center;justify-content:center;font-size:18px}
+.close-x:hover{background:var(--bg-3);color:var(--text)}
+
+/* ================= RESPONSIF ================= */
+@media(max-width:1023px){
+  #toolSidebar{width:210px}
+  #propsPanel{width:250px}
+}
+@media(max-width:767px){
+  #toolSidebar{display:none}
+  #propsPanel{
+    position:fixed;left:0;right:0;bottom:0;top:auto;
+    width:100%;height:auto;max-height:70dvh;
+    border-left:none;border-top:1px solid var(--border);
+    border-radius:16px 16px 0 0;
+    transform:translateY(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);
+    z-index:40;box-shadow:0 -8px 28px rgba(0,0,0,.35);
+  }
+  #propsPanel.open{transform:translateY(0)}
+  #propsPanel .panel-head{padding:10px 16px;position:sticky;top:0;background:var(--bg-2);z-index:2}
+  #propsPanel .panel-head::before{
+    content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);
+    width:36px;height:4px;border-radius:2px;background:var(--border);
+  }
+  .panel-body{padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  #thumbs{display:none}
+  #mobileNav{
+    display:flex;height:var(--nav-h);flex-shrink:0;
+    background:var(--bg-2);border-top:1px solid var(--border);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  #mobileNav button{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;font-size:10px;font-weight:600;color:var(--text-faint);
+    transition:color .15s;min-height:44px;
+  }
+  #mobileNav button svg{width:20px;height:20px}
+  #mobileNav button.active{color:var(--accent)}
+  #histogram{width:140px;height:56px;left:8px;bottom:8px}
+  #zoomControls{right:8px;bottom:8px}
+  #zoomControls button{width:40px;height:40px}
+  .handle{width:20px;height:20px}
+  .handle[data-dir="nw"]{left:-10px;top:-10px}
+  .handle[data-dir="n"]{top:-10px;margin-left:-10px}
+  .handle[data-dir="ne"]{right:-10px;top:-10px}
+  .handle[data-dir="e"]{right:-10px;margin-top:-10px}
+  .handle[data-dir="se"]{right:-10px;bottom:-10px}
+  .handle[data-dir="s"]{bottom:-10px;margin-left:-10px}
+  .handle[data-dir="sw"]{left:-10px;bottom:-10px}
+  .handle[data-dir="w"]{left:-10px;margin-top:-10px}
+  .filter-grid{grid-template-columns:repeat(4,1fr)}
+}
+@media(min-width:768px){
+  #propsPanel{transform:none!important}
+}
+/* Perbaikan performa transisi */
+#stage.zooming{transition:none}
+
+/* [[SISIP-CSS]] */
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>
+      </svg>
+      <span>PixelForge</span>
+    </div>
+    <button class="hbtn" id="btnSearch" title="Cari tool (Ctrl+K)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+      <span class="lbl">Cari</span>
+    </button>
+    <div class="header-spacer"></div>
+    <button class="hbtn" id="btnUndo" title="Undo (Ctrl+Z)" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+    </button>
+    <button class="hbtn" id="btnRedo" title="Redo (Ctrl+Y)" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+    </button>
+    <button class="hbtn" id="btnCompare" title="Sebelum / Sesudah (tahan)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2v20"/><path d="M12 12h8"/><path d="M12 12H4"/></svg>
+    </button>
+    <button class="hbtn" id="btnTheme" title="Ganti tema">
+      <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button class="hbtn primary" id="btnExport" title="Ekspor foto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      <span class="lbl">Ekspor</span>
+    </button>
+  </header>
+
+  <main>
+    <aside id="toolSidebar" aria-label="Daftar tool">
+      <div class="sidebar-scroll" id="toolSidebarInner"></div>
+    </aside>
+
+    <section id="canvasArea" aria-label="Area kanvas" tabindex="0">
+      <div id="emptyState">
+        <div class="dropzone" id="dropzone">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+          <h2>Mulai menyunting</h2>
+          <p>Seret &amp; lepas foto ke sini, atau pilih sumber di bawah.</p>
+          <div class="btn-row">
+            <button id="btnUpload">Pilih Foto</button>
+            <button class="ghost" id="btnCamera">Kamera</button>
+            <button class="ghost" id="btnPaste">Tempel</button>
+          </div>
+          <p style="font-size:11px;margin-top:14px;color:var(--text-faint)">Semua proses terjadi di browser Anda — foto tidak diunggah ke server.</p>
+        </div>
+      </div>
+      <div id="stage" style="display:none">
+        <canvas id="previewCanvas"></canvas>
+        <div id="cropOverlay" style="display:none">
+          <div id="cropBox">
+            <div class="grid"><i class="v1"></i><i class="v2"></i><i class="h1"></i><i class="h2"></i></div>
+            <div class="handle" data-dir="nw"></div>
+            <div class="handle" data-dir="n"></div>
+            <div class="handle" data-dir="ne"></div>
+            <div class="handle" data-dir="e"></div>
+            <div class="handle" data-dir="se"></div>
+            <div class="handle" data-dir="s"></div>
+            <div class="handle" data-dir="sw"></div>
+            <div class="handle" data-dir="w"></div>
+          </div>
+        </div>
+      </div>
+      <div id="histogram" style="display:none"><canvas width="256" height="96"></canvas></div>
+      <div id="zoomControls" style="display:none">
+        <button id="btnZoomIn" title="Perbesar">+</button>
+        <div id="zoomLabel">100%</div>
+        <button id="btnZoomOut" title="Perkecil">−</button>
+        <button id="btnZoomFit" title="Sesuaikan" style="font-size:11px">Fit</button>
+      </div>
+    </section>
+
+    <aside id="propsPanel" aria-label="Properti tool">
+      <div class="panel-head">
+        <h3 id="panelTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.3 1a7 7 0 0 0-2-1.2l-.4-2.6h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span id="panelTitleText">Penyesuaian</span></h3>
+        <button class="close-x" id="btnClosePanel" title="Tutup panel" style="display:none">×</button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+  </main>
+
+  <footer id="thumbs" style="display:none">
+    <div id="thumbList" style="display:flex;gap:8px;align-items:center"></div>
+    <div class="thumb-add" id="thumbAdd" title="Tambah foto">+</div>
+  </footer>
+
+  <nav id="mobileNav" aria-label="Navigasi kategori"></nav>
+</div>
+
+<div id="toast"></div>
+<div id="loading"><div class="box"><div class="spinner"></div><div class="txt" id="loadingText">Memproses…</div></div></div>
+
+<div id="searchPalette">
+  <div class="box">
+    <input type="text" id="searchInput" placeholder="Cari tool…" autocomplete="off">
+    <div class="results" id="searchResults"></div>
+  </div>
+</div>
+
+<div class="modal" id="exportModal">
+  <div class="box">
+    <div class="box-head"><h3>Ekspor Foto</h3><button class="close-x" id="btnCloseExport">×</button></div>
+    <div class="box-body">
+      <div class="field">
+        <div class="field-label"><span>Format</span></div>
+        <div class="chip-row" id="exportFormatRow">
+          <button class="chip active" data-fmt="image/png">PNG</button>
+          <button class="chip" data-fmt="image/jpeg">JPG</button>
+          <button class="chip" data-fmt="image/webp">WebP</button>
+        </div>
+      </div>
+      <div class="field" id="qualityField">
+        <div class="field-label"><span>Kualitas</span><b id="qualityVal">92</b></div>
+        <input type="range" class="slider" id="exportQuality" min="10" max="100" value="92">
+      </div>
+      <div class="field">
+        <div class="field-label"><span>Target ukuran file (KB)</span></div>
+        <div class="dual">
+          <input type="number" class="input" id="targetSize" placeholder="mis. 200" min="10">
+          <button class="btn sm" id="btnApplyTarget">Terapkan</button>
+        </div>
+        <div class="hint">Kosongkan untuk ekspor kualitas penuh. Hanya untuk JPG/WebP.</div>
+      </div>
+      <div class="divider"></div>
+      <div class="kv"><span>Dimensi output</span><b id="exportDims">—</b></div>
+      <div class="kv"><span>Estimasi ukuran</span><b id="exportEst">—</b></div>
+      <div class="kv"><span>Format</span><b id="exportFmtInfo">—</b></div>
+    </div>
+    <div class="box-foot">
+      <button class="btn" id="btnCopyClip">Salin</button>
+      <button class="btn accent" id="btnDoExport">Unduh</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+
+<!-- [[SISIP-PANEL]] -->
+
+<script>
+/* ============================================================
+   PIXELFORGE — EDITOR FOTO CERDAS (TAHAP 1: INTI)
+   Semua modul dalam satu file. Canvas API + IndexedDB.
+   ============================================================ */
+
+// ---------- UTIL ----------
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const uid = () => 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const deepClone = (o) => JSON.parse(JSON.stringify(o));
+
+let toastTimer = null;
+function toast(msg, isErr=false) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.toggle('err', isErr);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+let loadingCount = 0;
+function showLoading(txt='Memproses…') {
+  loadingCount++;
+  $('#loadingText').textContent = txt;
+  $('#loading').classList.add('show');
+}
+function hideLoading() {
+  loadingCount = Math.max(0, loadingCount - 1);
+  if (loadingCount === 0) $('#loading').classList.remove('show');
+}
+
+function rafThrottle(fn) {
+  let pending = false, lastArgs;
+  return function(...args) {
+    lastArgs = args;
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      fn.apply(this, lastArgs);
+    });
+  };
+}
+
+function debounce(fn, ms) {
+  let t;
+  return function(...args) {
+    clearTimeout(t);
+    t = setTimeout(() => fn.apply(this, args), ms);
+  };
+}
+
+function formatBytes(b) {
+  if (!b && b !== 0) return '—';
+  if (b < 1024) return b + ' B';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+  return (b/1024/1024).toFixed(2) + ' MB';
+}
+
+// ---------- STATE GLOBAL ----------
+const MAX_SOURCE_DIM = 4096;
+const PREVIEW_MAX = 1200;
+
+const state = {
+  photos: [],           // {id, name, blob, bitmap, width, height, size, type, lastModified, state}
+  activeId: null,
+  tool: 'adjust',       // id tool aktif
+  history: { stack: [], index: -1 },
+  ui: {
+    theme: 'dark',
+    grid: false,
+    histogram: true,
+    compare: false,
+    catCollapsed: {},
+  },
+  view: { zoom: 1, panX: 0, panY: 0, fit: true },
+  cropDrag: null,
+};
+
+// State edit per foto — disimpan di photo.state
+function makePhotoState() {
+  return {
+    adj: {
+      brightness:0, contrast:0, exposure:0, saturation:0, vibrance:0,
+      warmth:0, tint:0, hue:0, highlights:0, shadows:0, whites:0, blacks:0,
+      clarity:0, sharpness:0, blur:0, vignette:0, grain:0
+    },
+    filter: { id: 'none', strength: 100 },
+    transform: { rotate90: 0, flipH: false, flipV: false, straighten: 0 },
+    crop: { x: 0, y: 0, w: 1, h: 1 },
+    output: {
+      ratio: null,        // null = auto | [w,h]
+      ratioLocked: true,
+      unit: 'px',         // 'px' | 'pct' | 'cm'
+      width: 0, height: 0, // px eksplisit (0 = auto)
+      percent: 100,
+      cmW: 10, cmH: 10, dpi: 300,
+      mode: 'crop',       // 'crop' | 'fit' | 'stretch' | 'expand'
+      bg: '#ffffff',
+      bgType: 'color',    // 'color' | 'blur' | 'transparent'
+    },
+    shape: 'rect',        // 'rect' | 'circle' | 'rounded' | 'heart' | 'star'
+  };
+}
+
+function getActivePhoto() {
+  return state.photos.find(p => p.id === state.activeId) || null;
+}
+function getPhotoState(photo=null) {
+  photo = photo || getActivePhoto();
+  return photo ? photo.state : null;
+}
+
+// ---------- DEFINISI FILTER & RATIO ----------
+const FILTERS = [
+  {id:'none',    name:'Asli',        adj:{}},
+  {id:'vivid',   name:'Vivid',       adj:{saturation:35, vibrance:30, contrast:12}},
+  {id:'bw',      name:'Hitam Putih', adj:{saturation:-100, contrast:8}},
+  {id:'sepia',   name:'Sepia',       adj:{saturation:-55, warmth:45, brightness:4, contrast:6}},
+  {id:'vintage', name:'Vintage',     adj:{saturation:-28, warmth:28, contrast:-8, vignette:35, grain:18}},
+  {id:'cool',    name:'Cool',        adj:{warmth:-35, saturation:8, contrast:6}},
+  {id:'warm',    name:'Warm',        adj:{warmth:38, saturation:12}},
+  {id:'fade',    name:'Fade',        adj:{contrast:-22, brightness:14, saturation:-18, blacks:12}},
+  {id:'dramatic',name:'Dramatic',    adj:{contrast:32, clarity:35, shadows:-20, highlights:12, saturation:-8}},
+  {id:'matte',   name:'Matte',       adj:{contrast:-14, blacks:22, brightness:8, saturation:-6}},
+  {id:'golden',  name:'Golden',      adj:{warmth:42, saturation:18, highlights:15}},
+  {id:'moody',   name:'Moody',       adj:{contrast:18, shadows:-18, warmth:-12, saturation:-12}},
+  {id:'bright',  name:'Bright',      adj:{brightness:18, exposure:18, contrast:8}},
+  {id:'noir',    name:'Noir',        adj:{saturation:-100, contrast:38, blacks:14}},
+  {id:'pastel',  name:'Pastel',      adj:{saturation:-14, brightness:14, contrast:-14}},
+  {id:'cinema',  name:'Cinematic',   adj:{contrast:18, saturation:-8, shadows:-12, warmth:8}},
+  {id:'portrait',name:'Portrait',    adj:{brightness:4, saturation:4, warmth:10, clarity:-12, sharpness:18}},
+  {id:'landscape',name:'Landscape',  adj:{saturation:22, vibrance:28, clarity:18, contrast:8}},
+  {id:'night',   name:'Night',       adj:{exposure:22, shadows:35, saturation:-8, grain:12}},
+  {id:'snow',    name:'Snow',        adj:{exposure:12, warmth:-18, contrast:8}},
+  {id:'retro',   name:'Retro',       adj:{warmth:14, saturation:-18, contrast:-8, grain:22, vignette:38}},
+  {id:'cyber',   name:'Cyberpunk',   adj:{hue:-18, saturation:28, contrast:18, tint:-12}},
+  {id:'dreamy',  name:'Dreamy',      adj:{blur:8, brightness:8, saturation:12}},
+  {id:'hdr',     name:'HDR',         adj:{clarity:48, shadows:28, highlights:-18, contrast:18}},
+];
+
+const RATIO_PRESETS = [
+  {id:'original', name:'Original',    cat:'basic', ratio:null},
+  {id:'1:1',      name:'1:1',         cat:'basic', ratio:[1,1]},
+  {id:'4:5',      name:'4:5',         cat:'basic', ratio:[4,5]},
+  {id:'9:16',     name:'9:16',        cat:'basic', ratio:[9,16]},
+  {id:'16:9',     name:'16:9',        cat:'basic', ratio:[16,9]},
+  {id:'3:2',      name:'3:2',         cat:'basic', ratio:[3,2]},
+  {id:'4:3',      name:'4:3',         cat:'basic', ratio:[4,3]},
+  {id:'21:9',     name:'21:9',        cat:'basic', ratio:[21,9]},
+  {id:'3:1',      name:'3:1',         cat:'basic', ratio:[3,1]},
+  {id:'7:5',      name:'7:5',         cat:'basic', ratio:[7,5]},
+  {id:'2.39:1',   name:'2.39:1',      cat:'basic', ratio:[239,100]},
+  // Kertas & pas foto (cm)
+  {id:'a4',       name:'A4',          cat:'paper', ratio:[210,297], cm:[21,29.7]},
+  {id:'2x3',      name:'2×3 cm',      cat:'paper', ratio:[2,3], cm:[2,3]},
+  {id:'3x4',      name:'3×4 cm',      cat:'paper', ratio:[3,4], cm:[3,4]},
+  {id:'4x6',      name:'4×6 cm',      cat:'paper', ratio:[4,6], cm:[4,6]},
+  // Platform
+  {id:'ig-post',  name:'IG Post',     cat:'platform', ratio:[1,1], px:[1080,1080]},
+  {id:'ig-port',  name:'IG Portrait', cat:'platform', ratio:[4,5], px:[1080,1350]},
+  {id:'ig-story', name:'IG Story',    cat:'platform', ratio:[9,16], px:[1080,1920]},
+  {id:'yt-thumb', name:'YouTube',     cat:'platform', ratio:[16,9], px:[1280,720]},
+  {id:'wa-status',name:'WA Status',   cat:'platform', ratio:[9,16], px:[1080,1920]},
+  {id:'fb-header',name:'Header FB',   cat:'platform', ratio:[820,312], px:[820,312]},
+  {id:'x-header', name:'Header X',    cat:'platform', ratio:[1500,500], px:[1500,500]},
+  {id:'product',  name:'Produk',      cat:'platform', ratio:[1,1], px:[1000,1000]},
+];
+
+// ---------- DEFINISI SLIDER PENYESUAIAN ----------
+const ADJUSTMENTS = [
+  {key:'brightness', name:'Kecerahan',   min:-100, max:100, def:0},
+  {key:'contrast',   name:'Kontras',     min:-100, max:100, def:0},
+  {key:'exposure',   name:'Eksposur',    min:-100, max:100, def:0},
+  {key:'saturation', name:'Saturasi',    min:-100, max:100, def:0},
+  {key:'vibrance',   name:'Vibrance',    min:-100, max:100, def:0},
+  {key:'warmth',     name:'Kehangatan',  min:-100, max:100, def:0},
+  {key:'tint',       name:'Tint',        min:-100, max:100, def:0},
+  {key:'hue',        name:'Hue',         min:-180, max:180, def:0},
+  {key:'highlights', name:'Highlight',   min:-100, max:100, def:0},
+  {key:'shadows',    name:'Bayangan',    min:-100, max:100, def:0},
+  {key:'whites',     name:'Putih',       min:-100, max:100, def:0},
+  {key:'blacks',     name:'Hitam',       min:-100, max:100, def:0},
+  {key:'clarity',    name:'Kejernihan',  min:-100, max:100, def:0},
+  {key:'sharpness',  name:'Ketajaman',   min:-100, max:100, def:0},
+  {key:'blur',       name:'Blur',        min:0,    max:100, def:0},
+  {key:'vignette',   name:'Vignette',    min:0,    max:100, def:0},
+  {key:'grain',      name:'Grain',       min:0,    max:100, def:0},
+];
+
+// ============================================================
+//  MODUL: INDEXEDDB
+// ============================================================
+const DB_NAME = 'pixelforge_db';
+const DB_VER = 1;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', {keyPath:'id'});
+      if (!db.objectStoreNames.contains('meta'))   db.createObjectStore('meta');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbSaveAll() {
+  try {
+    const db = await openDB();
+    const tx = db.transaction('photos', 'readwrite');
+    const store = tx.objectStore('photos');
+    // Simpan ulang semua foto (blob + state)
+    // Hapus dulu yang tidak ada lagi
+    const allKeys = await new Promise(res => {
+      const r = store.getAllKeys();
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res([]);
+    });
+    const currentIds = new Set(state.photos.map(p => p.id));
+    for (const k of allKeys) {
+      if (!currentIds.has(k)) store.delete(k);
+    }
+    for (const p of state.photos) {
+      store.put({
+        id: p.id, name: p.name, blob: p.blob,
+        size: p.size, type: p.type, lastModified: p.lastModified,
+        state: p.state,
+      });
+    }
+    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
+    // meta
+    const tx2 = db.transaction('meta', 'readwrite');
+    tx2.objectStore('meta').put({ activeId: state.activeId, ui: state.ui }, 'app');
+    await new Promise((res, rej) => { tx2.oncomplete = res; tx2.onerror = rej; });
+    db.close();
+  } catch (e) {
+    console.warn('DB save gagal:', e);
+  }
+}
+
+async function dbLoadAll() {
+  try {
+    const db = await openDB();
+    const tx = db.transaction('photos', 'readonly');
+    const store = tx.objectStore('photos');
+    const items = await new Promise(res => {
+      const r = store.getAll();
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res([]);
+    });
+    const metaTx = db.transaction('meta', 'readonly');
+    const meta = await new Promise(res => {
+      const r = metaTx.objectStore('meta').get('app');
+      r.onsuccess = () => res(r.result || null);
+      r.onerror = () => res(null);
+    });
+    db.close();
+    return { items, meta };
+  } catch (e) {
+    console.warn('DB load gagal:', e);
+    return { items: [], meta: null };
+  }
+}
+
+async function dbClear() {
+  try {
+    const db = await openDB();
+    db.transaction('photos', 'readwrite').objectStore('photos').clear();
+    db.transaction('meta', 'readwrite').objectStore('meta').clear();
+    db.close();
+  } catch(e) {}
+}
+
+// ============================================================
+//  MODUL: LOAD GAMBAR
+// ============================================================
+async function loadBitmapFromBlob(blob) {
+  // Coba createImageBitmap dengan orientasi EXIF otomatis
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    } catch (e) {
+      try { return await createImageBitmap(blob); } catch (e2) {}
+    }
+  }
+  // Fallback HTMLImageElement
+  return await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Gagal memuat gambar'));
+    img.src = URL.createObjectURL(blob);
+  });
+}
+
+function bitmapDims(bmp) {
+  return { w: bmp.width || bmp.naturalWidth || 0, h: bmp.height || bmp.naturalHeight || 0 };
+}
+
+async function addPhotoFromBlob(blob, name='foto') {
+  if (!blob.type || !blob.type.startsWith('image/')) {
+    toast('Berkas bukan gambar', true); return null;
+  }
+  let bmp;
+  try { bmp = await loadBitmapFromBlob(blob); }
+  catch (e) { toast('Gagal memuat gambar', true); return null; }
+
+  const { w, h } = bitmapDims(bmp);
+  if (!w || !h) { toast('Dimensi gambar tidak valid', true); return null; }
+  if (w > MAX_SOURCE_DIM || h > MAX_SOURCE_DIM) {
+    toast(`Sisi terpanjang > ${MAX_SOURCE_DIM}px — akan dibatasi`, false);
+  }
+
+  const photo = {
+    id: uid(), name: name || 'foto',
+    blob, bitmap: bmp, width: w, height: h,
+    size: blob.size || 0, type: blob.type || 'image/*',
+    lastModified: blob.lastModified || Date.now(),
+    state: makePhotoState(),
+  };
+  state.photos.push(photo);
+  if (!state.activeId) state.activeId = photo.id;
+  return photo;
+}
+
+async function handleFiles(fileList) {
+  const files = [...fileList].filter(f => f.type.startsWith('image/'));
+  if (!files.length) { toast('Tidak ada gambar yang dipilih', true); return; }
+  showLoading('Memuat foto…');
+  for (const f of files) {
+    await addPhotoFromBlob(f, f.name);
+  }
+  hideLoading();
+  if (state.photos.length) {
+    if (!state.activeId || !state.photos.find(p => p.id === state.activeId)) {
+      state.activeId = state.photos[0].id;
+    }
+    renderAllUI();
+    schedulePreviewRender(true);
+    resetViewFit();
+    initHistory();
+    dbSaveAll();
+  }
+}
+
+// ============================================================
+//  MODUL: TRANSFORMASI GEOMETRI
+// ============================================================
+function getWorkingDims(photo, s) {
+  let w = photo.width, h = photo.height;
+  if (s.transform.rotate90 % 2 === 1) [w, h] = [h, w];
+  if (s.transform.straighten) {
+    const a = Math.abs(s.transform.straighten) * Math.PI / 180;
+    w = Math.ceil(w * Math.cos(a) + h * Math.sin(a));
+    h = Math.ceil(w * Math.sin(a) + h * Math.cos(a));
+    // koreksi: hitung ulang dari dimensi asli
+    let bw = photo.width, bh = photo.height;
+    if (s.transform.rotate90 % 2 === 1) [bw, bh] = [bh, bw];
+    w = Math.ceil(bw * Math.cos(a) + bh * Math.sin(a));
+    h = Math.ceil(bw * Math.sin(a) + bh * Math.cos(a));
+  }
+  return { w, h };
+}
+
+function makeTransformedCanvas(photo, s) {
+  const t = s.transform;
+  const src = photo.bitmap;
+  let bw = photo.width, bh = photo.height;
+  if (t.rotate90 % 2 === 1) [bw, bh] = [bh, bw];
+
+  let sw = bw, sh = bh;
+  if (t.straighten) {
+    const a = Math.abs(t.straighten) * Math.PI / 180;
+    sw = Math.ceil(bw * Math.cos(a) + bh * Math.sin(a));
+    sh = Math.ceil(bw * Math.sin(a) + bh * Math.cos(a));
+  }
+
+  // Batasi ukuran agar tidak terlalu besar untuk preview
+  const maxDim = Math.max(sw, sh);
+  const scale = maxDim > 2400 ? 2400 / maxDim : 1;
+  const outW = Math.round(sw * scale), outH = Math.round(sh * scale);
+
+  const c = document.createElement('canvas');
+  c.width = outW; c.height = outH;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.translate(outW/2, outH/2);
+  if (t.straighten) ctx.rotate(t.straighten * Math.PI / 180);
+  if (t.flipH) ctx.scale(-1, 1);
+  if (t.flipV) ctx.scale(1, -1);
+  if (t.rotate90) ctx.rotate(t.rotate90 * Math.PI / 2);
+  // draw source centered
+  ctx.drawImage(src, -bw/2 * scale, -bh/2 * scale, bw * scale, bh * scale);
+
+  return { canvas: c, w: outW, h: outH, scale };
+}
+
+function cropCanvasRegion(canvas, crop) {
+  const x = Math.round(crop.x * canvas.width);
+  const y = Math.round(crop.y * canvas.height);
+  const w = Math.max(1, Math.round(crop.w * canvas.width));
+  const h = Math.max(1, Math.round(crop.h * canvas.height));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(canvas, x, y, w, h, 0, 0, w, h);
+  return c;
+}
+
+// Terapkan bentuk crop (circle, rounded, heart, star) — hasil PNG transparan
+function applyCropShape(canvas, shape) {
+  if (shape === 'rect') return canvas;
+  const w = canvas.width, h = canvas.height;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(canvas, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  if (shape === 'circle') {
+    ctx.ellipse(w/2, h/2, w/2, h/2, 0, 0, Math.PI*2);
+  } else if (shape === 'rounded') {
+    const r = Math.min(w, h) * 0.15;
+    roundRectPath(ctx, 0, 0, w, h, r);
+  } else if (shape === 'heart') {
+    heartPath(ctx, w, h);
+  } else if (shape === 'star') {
+    starPath(ctx, w, h, 5);
+  }
+  ctx.fill();
+  return c;
+}
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+function heartPath(ctx, w, h) {
+  const cx = w/2, cy = h/2;
+  const s = Math.min(w, h) * 0.42;
+  ctx.moveTo(cx, cy + s * 0.9);
+  ctx.bezierCurveTo(cx + s*1.6, cy - s*0.2, cx + s*0.9, cy - s*1.4, cx, cy - s*0.5);
+  ctx.bezierCurveTo(cx - s*0.9, cy - s*1.4, cx - s*1.6, cy - s*0.2, cx, cy + s*0.9);
+  ctx.closePath();
+}
+function starPath(ctx, w, h, points) {
+  const cx = w/2, cy = h/2;
+  const r1 = Math.min(w, h) * 0.48;
+  const r2 = r1 * 0.45;
+  ctx.moveTo(cx + r1, cy);
+  for (let i = 1; i <= points * 2; i++) {
+    const r = i % 2 === 0 ? r1 : r2;
+    const a = (i * Math.PI / points) - Math.PI/2;
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  ctx.closePath();
+}
+
+// ============================================================
+//  MODUL: PENGOLAH PIXEL (PENYESUAIAN)
+// ============================================================
+function getEffectiveAdj(photoState) {
+  const base = {};
+  for (const k of Object.keys(photoState.adj)) base[k] = photoState.adj[k] || 0;
+  // Tambahkan filter
+  const f = FILTERS.find(x => x.id === photoState.filter.id);
+  if (f && f.adj && photoState.filter.strength > 0) {
+    const str = photoState.filter.strength / 100;
+    for (const k of Object.keys(f.adj)) {
+      base[k] = (base[k] || 0) + f.adj[k] * str;
+    }
+  }
+  return base;
+}
+
+function applyAdjToImageData(imgData, adj) {
+  const w = imgData.width, h = imgData.height;
+  const d = imgData.data;
+  const n = d.length;
+
+  const A = v => (v || 0) / 100;
+  const brightness = A(adj.brightness) * 0.4;
+  const contrast = 1 + A(adj.contrast) * 0.8;
+  const exposure = Math.pow(2, A(adj.exposure) * 1.5);
+  const saturation = 1 + A(adj.saturation);
+  const vibrance = A(adj.vibrance);
+  const warmth = A(adj.warmth);
+  const tint = A(adj.tint);
+  const hueDeg = adj.hue || 0;
+  const highlights = A(adj.highlights) * 0.5;
+  const shadows = A(adj.shadows) * 0.5;
+  const whites = A(adj.whites) * 0.5;
+  const blacks = A(adj.blacks) * 0.5;
+  const clarity = A(adj.clarity);
+  const sharpness = A(adj.sharpness);
+  const vignette = A(adj.vignette);
+  const grain = A(adj.grain);
+
+  const noop =
+    Math.abs(brightness) < 1e-4 && Math.abs(contrast - 1) < 1e-4 &&
+    Math.abs(exposure - 1) < 1e-4 && Math.abs(saturation - 1) < 1e-4 &&
+    Math.abs(vibrance) < 1e-4 && Math.abs(warmth) < 1e-4 &&
+    Math.abs(tint) < 1e-4 && Math.abs(hueDeg) < 0.1 &&
+    Math.abs(highlights) < 1e-4 && Math.abs(shadows) < 1e-4 &&
+    Math.abs(whites) < 1e-4 && Math.abs(blacks) < 1e-4 &&
+    Math.abs(vignette) < 1e-4 && Math.abs(grain) < 1e-4 &&
+    Math.abs(sharpness) < 1e-4 && Math.abs(clarity) < 1e-4;
+  if (noop) return;
+
+  // Matriks hue
+  let hm = null;
+  if (Math.abs(hueDeg) > 0.1) {
+    const a = hueDeg * Math.PI / 180;
+    const c = Math.cos(a), s = Math.sin(a);
+    hm = [
+      0.299 + 0.701*c + 0.168*s, 0.587 - 0.587*c + 0.330*s, 0.114 - 0.114*c - 0.497*s,
+      0.299 - 0.299*c - 0.328*s, 0.587 + 0.413*c + 0.035*s, 0.114 - 0.114*c + 0.292*s,
+      0.299 - 0.300*c + 1.250*s, 0.587 - 0.588*c - 1.050*s, 0.114 + 0.886*c - 0.203*s
+    ];
+  }
+
+  const w1 = w; // cache
+  for (let i = 0; i < n; i += 4) {
+    let r = d[i] / 255, g = d[i+1] / 255, b = d[i+2] / 255;
+
+    if (exposure !== 1) { r *= exposure; g *= exposure; b *= exposure; }
+    if (brightness) { r += brightness; g += brightness; b += brightness; }
+    if (contrast !== 1) {
+      r = (r - 0.5) * contrast + 0.5;
+      g = (g - 0.5) * contrast + 0.5;
+      b = (b - 0.5) * contrast + 0.5;
+    }
+    if (warmth) {
+      r *= 1 + warmth * 0.25;
+      g *= 1 + warmth * 0.05;
+      b *= 1 - warmth * 0.25;
+    }
+    if (tint) {
+      g *= 1 - tint * 0.15;
+      r *= 1 + tint * 0.08;
+      b *= 1 + tint * 0.08;
+    }
+    if (hm) {
+      const nr = r*hm[0] + g*hm[1] + b*hm[2];
+      const ng = r*hm[3] + g*hm[4] + b*hm[5];
+      const nb = r*hm[6] + g*hm[7] + b*hm[8];
+      r = nr; g = ng; b = nb;
+    }
+    if (saturation !== 1) {
+      const l = r*0.299 + g*0.587 + b*0.114;
+      r = l + (r - l) * saturation;
+      g = l + (g - l) * saturation;
+      b = l + (b - l) * saturation;
+    }
+    if (vibrance) {
+      const l = r*0.299 + g*0.587 + b*0.114;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const sat = mx - mn;
+      const boost = 1 + vibrance * (1 - sat);
+      r = l + (r - l) * boost;
+      g = l + (g - l) * boost;
+      b = l + (b - l) * boost;
+    }
+    if (shadows || highlights || whites || blacks) {
+      const l = r*0.299 + g*0.587 + b*0.114;
+      let amt = 0;
+      if (shadows)    amt += shadows    * Math.max(0, 1 - l*2);
+      if (highlights) amt += highlights * Math.max(0, (l - 0.5) * 2);
+      if (whites)     amt += whites     * Math.max(0, (l - 0.7) / 0.3);
+      if (blacks)     amt += blacks     * Math.max(0, (0.3 - l) / 0.3);
+      r += amt; g += amt; b += amt;
+    }
+    if (vignette) {
+      const px = (i >> 2) % w1;
+      const py = (i >> 2) / w1 | 0;
+      const dx = (px / w1 - 0.5) * 2;
+      const dy = (py / h - 0.5) * 2;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const f = 1 - vignette * Math.max(0, dist - 0.25) * 1.1;
+      r *= f; g *= f; b *= f;
+    }
+    if (grain) {
+      const gn = (Math.random() - 0.5) * grain * 0.25;
+      r += gn; g += gn; b += gn;
+    }
+
+    d[i]   = r < 0 ? 0 : r > 1 ? 255 : r * 255;
+    d[i+1] = g < 0 ? 0 : g > 1 ? 255 : g * 255;
+    d[i+2] = b < 0 ? 0 : b > 1 ? 255 : b * 255;
+  }
+
+  if (Math.abs(sharpness) > 1e-4) spatialSharp(d, w, h, sharpness);
+  if (Math.abs(clarity) > 1e-4) spatialClarity(d, w, h, clarity);
+}
+
+function spatialSharp(d, w, h, amount) {
+  const src = new Uint8ClampedArray(d);
+  const amt = amount * 1.4;
+  const idx = (x, y, c) => (y*w + x)*4 + c;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = (y*w + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const center = src[i+c];
+        const sum = src[i+c-4] + src[i+c+4] + src[i+c-w*4] + src[i+c+w*4];
+        const v = center + amt * (center * 4 - sum) / 4;
+        d[i+c] = v < 0 ? 0 : v > 255 ? 255 : v;
+      }
+    }
+  }
+}
+
+function spatialClarity(d, w, h, amount) {
+  // Box blur radius 4 (dua pass 1D), lalu unsharp
+  const r = 4;
+  const src = new Uint8ClampedArray(d);
+  const tmp = new Uint8ClampedArray(d.length);
+  // Horizontal
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      const x0 = Math.max(0, x - r), x1 = Math.min(w - 1, x + r);
+      for (let nx = x0; nx <= x1; nx++) {
+        const i = (y*w + nx) * 4;
+        sr += src[i]; sg += src[i+1]; sb += src[i+2]; cnt++;
+      }
+      const oi = (y*w + x) * 4;
+      tmp[oi] = sr / cnt; tmp[oi+1] = sg / cnt; tmp[oi+2] = sb / cnt; tmp[oi+3] = src[oi+3];
+    }
+  }
+  // Vertical + unsharp
+  const amt = amount * 0.9;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      const y0 = Math.max(0, y - r), y1 = Math.min(h - 1, y + r);
+      for (let ny = y0; ny <= y1; ny++) {
+        const i = (ny*w + x) * 4;
+        sr += tmp[i]; sg += tmp[i+1]; sb += tmp[i+2]; cnt++;
+      }
+      const i = (y*w + x) * 4;
+      const oi = i;
+      const br = sr / cnt, bg = sg / cnt, bb = sb / cnt;
+      const cr = src[oi], cg = src[oi+1], cb = src[oi+2];
+      const nr = cr + amt * (cr - br);
+      const ng = cg + amt * (cg - bg);
+      const nb = cb + amt * (cb - bb);
+      d[oi]   = nr < 0 ? 0 : nr > 255 ? 255 : nr;
+      d[oi+1] = ng < 0 ? 0 : ng > 255 ? 255 : ng;
+      d[oi+2] = nb < 0 ? 0 : nb > 255 ? 255 : nb;
+    }
+  }
+}
+
+// Terapkan blur via canvas filter (setelah pixel pass)
+function applyBlurToCanvas(canvas, blurAmount) {
+  if (!blurAmount || blurAmount <= 0) return canvas;
+  const px = (blurAmount / 100) * Math.max(canvas.width, canvas.height) * 0.05;
+  if (px < 0.3) return canvas;
+  const c = document.createElement('canvas');
+  c.width = canvas.width; c.height = canvas.height;
+  const ctx = c.getContext('2d');
+  ctx.filter = `blur(${px}px)`;
+  ctx.drawImage(canvas, 0, 0);
+  return c;
+}
+
+// ============================================================
+//  MODUL: OUTPUT DIMENSI
+// ============================================================
+function computeCropDims(photo, s, workW, workH) {
+  return {
+    w: Math.max(1, Math.round(workW * s.crop.w)),
+    h: Math.max(1, Math.round(workH * s.crop.h)),
+  };
+}
+
+function computeOutputDims(photo, s, workW, workH) {
+  const crop = computeCropDims(photo, s, workW, workH);
+  const o = s.output;
+  let w = crop.w, h = crop.h;
+
+  if (o.unit === 'cm') {
+    w = Math.round(o.cmW * o.dpi / 2.54);
+    h = Math.round(o.cmH * o.dpi / 2.54);
+  } else if (o.unit === 'pct') {
+    w = Math.max(1, Math.round(crop.w * o.percent / 100));
+    h = Math.max(1, Math.round(crop.h * o.percent / 100));
+  } else {
+    if (o.width && o.height) { w = o.width; h = o.height; }
+    else if (o.width) { w = o.width; h = Math.max(1, Math.round(w * crop.h / crop.w)); }
+    else if (o.height) { h = o.height; w = Math.max(1, Math.round(h * crop.w / crop.h)); }
+  }
+
+  // Batasi ke MAX
+  if (w > MAX_SOURCE_DIM || h > MAX_SOURCE_DIM) {
+    const sc = MAX_SOURCE_DIM / Math.max(w, h);
+    w = Math.round(w * sc); h = Math.round(h * sc);
+  }
+
+  // Ratio constraint
+  if (o.ratio && o.ratioLocked) {
+    const tr = o.ratio[0] / o.ratio[1];
+    const cr = w / h;
+    if (cr > tr) w = Math.round(h * tr);
+    else h = Math.round(w / tr);
+  }
+
+  return { w: Math.max(1, w), h: Math.max(1, h), crop };
+}
+
+// ============================================================
+//  MODUL: PIPELINE RENDER
+// ============================================================
+function renderPreviewSync() {
+  const photo = getActivePhoto();
+  if (!photo) return;
+  const s = photo.state;
+  const canvas = $('#previewCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // 1. Transformed canvas
+  const { canvas: base, w: baseW, h: baseH } = makeTransformedCanvas(photo, s);
+
+  // 2. Crop (jika bukan mode crop)
+  const showFull = state.tool === 'crop';
+  let workCanvas;
+  if (showFull) {
+    workCanvas = base;
+  } else {
+    workCanvas = cropCanvasRegion(base, s.crop);
+  }
+
+  // 3. Shape (crop shape) — hanya saat bukan mode crop & shape != rect
+  if (!showFull && s.shape !== 'rect') {
+    workCanvas = applyCropShape(workCanvas, s.shape);
+  }
+
+  // 4. Resize ke ukuran preview (fit maksimal)
+  const maxSide = PREVIEW_MAX;
+  const scale = Math.min(1, maxSide / Math.max(workCanvas.width, workCanvas.height));
+  const pw = Math.max(1, Math.round(workCanvas.width * scale));
+  const ph = Math.max(1, Math.round(workCanvas.height * scale));
+
+  const tmp = document.createElement('canvas');
+  tmp.width = pw; tmp.height = ph;
+  const tctx = tmp.getContext('2d');
+  tctx.imageSmoothingQuality = 'high';
+  tctx.drawImage(workCanvas, 0, 0, pw, ph);
+
+  // 5. Pixel adjustments
+  const adj = getEffectiveAdj(s);
+  const imgData = tctx.getImageData(0, 0, pw, ph);
+  applyAdjToImageData(imgData, adj);
+  tctx.putImageData(imgData, 0, 0);
+
+  // 6. Blur
+  let finalCanvas = tmp;
+  if (adj.blur > 0) {
+    finalCanvas = applyBlurToCanvas(tmp, adj.blur);
+  }
+
+  // 7. Gambar ke preview canvas
+  canvas.width = finalCanvas.width;
+  canvas.height = finalCanvas.height;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(finalCanvas, 0, 0);
+
+  // Simpan info draw rect untuk overlay
+  state._previewDims = { w: canvas.width, h: canvas.height, workW: baseW, workH: baseH, showFull };
+
+  // Update crop overlay jika mode crop
+  if (showFull) updateCropOverlay();
+
+  // Update histogram
+  if (state.ui.histogram) drawHistogram(canvas);
+
+  // Update zoom label (ukuran dasar)
+  applyStageTransform();
+}
+
+const schedulePreviewRender = rafThrottle(() => {
+  renderPreviewSync();
+});
+
+// Render untuk EXPORT (resolusi penuh)
+function renderForExport(photo) {
+  const s = photo.state;
+  const { canvas: base, w: baseW, h: baseH } = makeTransformedCanvas(photo, s);
+  const { w: outW, h: outH, crop: cropDims } = computeOutputDims(photo, s, baseW, baseH);
+
+  // Crop
+  const cropped = cropCanvasRegion(base, s.crop);
+  if (s.shape !== 'rect') {
+    // untuk export, terapkan shape
+    const shaped = applyCropShape(cropped, s.shape);
+    return finishExport(shaped, s, outW, outH);
+  }
+  return finishExport(cropped, s, outW, outH);
+}
+
+function finishExport(cropped, s, outW, outH) {
+  const o = s.output;
+  const cw = cropped.width, ch = cropped.height;
+
+  // Output canvas
+  const out = document.createElement('canvas');
+  out.width = outW; out.height = outH;
+  const ctx = out.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+
+  // Mode
+  if (o.mode === 'stretch') {
+    ctx.drawImage(cropped, 0, 0, outW, outH);
+  } else if (o.mode === 'fit') {
+    fillBg(ctx, outW, outH, o, cropped);
+    const sc = Math.min(outW / cw, outH / ch);
+    const dw = Math.round(cw * sc), dh = Math.round(ch * sc);
+    ctx.drawImage(cropped, Math.round((outW - dw)/2), Math.round((outH - dh)/2), dw, dh);
+  } else if (o.mode === 'expand') {
+    fillBg(ctx, outW, outH, o, cropped);
+    ctx.drawImage(cropped, 0, 0);
+  } else { // crop
+    const sc = Math.max(outW / cw, outH / ch);
+    const dw = Math.round(cw * sc), dh = Math.round(ch * sc);
+    const dx = Math.round((outW - dw) / 2);
+    const dy = Math.round((outH - dh) / 2);
+    ctx.drawImage(cropped, dx, dy, dw, dh);
+  }
+
+  // Adjustments (pixel pass)
+  const adj = getEffectiveAdj(s);
+  const imgData = ctx.getImageData(0, 0, outW, outH);
+  applyAdjToImageData(imgData, adj);
+  ctx.putImageData(imgData, 0, 0);
+
+  // Blur
+  if (adj.blur > 0) {
+    const c2 = document.createElement('canvas');
+    c2.width = outW; c2.height = outH;
+    const ctx2 = c2.getContext('2d');
+    const px = (adj.blur / 100) * Math.max(outW, outH) * 0.05;
+    ctx2.filter = `blur(${px}px)`;
+    ctx2.drawImage(out, 0, 0);
+    return c2;
+  }
+  return out;
+}
+
+function fillBg(ctx, w, h, o, srcCanvas) {
+  if (o.bgType === 'transparent') return;
+  if (o.bgType === 'blur') {
+    // gambar versi blur dari cropped diperbesar
+    ctx.save();
+    ctx.filter = `blur(${Math.max(w, h) * 0.04}px)`;
+    const sc = Math.max(w / srcCanvas.width, h / srcCanvas.height);
+    const dw = srcCanvas.width * sc, dh = srcCanvas.height * sc;
+    ctx.drawImage(srcCanvas, (w - dw)/2, (h - dh)/2, dw, dh);
+    ctx.restore();
+    return;
+  }
+  ctx.fillStyle = o.bg;
+  ctx.fillRect(0, 0, w, h);
+}
+
+// ============================================================
+//  MODUL: OVERLAY CROP
+// ============================================================
+function updateCropOverlay() {
+  const photo = getActivePhoto();
+  if (!photo) return;
+  const s = photo.state;
+  const overlay = $('#cropOverlay');
+  if (state.tool !== 'crop') { overlay.style.display = 'none'; return; }
+  overlay.style.display = 'block';
+
+  const canvas = $('#previewCanvas');
+  const dims = state._previewDims;
+  if (!dims) return;
+
+  // Canvas rect relatif terhadap overlay parent (#stage)
+  const box = $('#cropBox');
+  const cw = canvas.width, ch = canvas.height;
+  const cw2 = canvas.clientWidth || cw, ch2 = canvas.clientHeight || ch;
+  // Karena stage di-transform CSS, gunakan ukuran client untuk posisi overlay
+  // Overlay berada di dalam #stage yang sama dengan canvas
+  const left = s.crop.x * cw2;
+  const top = s.crop.y * ch2;
+  const width = s.crop.w * cw2;
+  const height = s.crop.h * ch2;
+  box.style.left = left + 'px';
+  box.style.top = top + 'px';
+  box.style.width = width + 'px';
+  box.style.height = height + 'px';
+
+  // Grid
+  const grid = box.querySelector('.grid');
+  grid.style.display = state.ui.grid ? 'block' : 'none';
+}
+
+// Interaksi drag crop
+function setupCropInteraction() {
+  const box = $('#cropBox');
+  const overlay = $('#cropOverlay');
+
+  function startDrag(e, handle) {
+    if (state.tool !== 'crop') return;
+    const photo = getActivePhoto();
+    if (!photo) return;
+    const s = photo.state;
+    const canvas = $('#previewCanvas');
+    const rect = canvas.getBoundingClientRect();
+    state.cropDrag = {
+      handle,
+      startX: e.clientX, startY: e.clientY,
+      startCrop: { ...s.crop },
+      rectW: rect.width, rectH: rect.height,
+      photo,
+    };
+    box.style.cursor = 'grabbing';
+    e.preventDefault(); e.stopPropagation();
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp, { once: true });
+  }
+
+  function onMove(e) {
+    const d = state.cropDrag;
+    if (!d) return;
+    const s = d.photo.state;
+    const dx = (e.clientX - d.startX) / d.rectW;
+    const dy = (e.clientY - d.startY) / d.rectH;
+    const c = d.startCrop, h = d.handle;
+    let nx = c.x, ny = c.y, nw = c.w, nh = c.h;
+
+    const MIN = 0.03;
+    if (h === 'move') {
+      nx = clamp(c.x + dx, 0, 1 - c.w);
+      ny = clamp(c.y + dy, 0, 1 - c.h);
+    } else {
+      if (h.includes('w')) {
+        const newX = clamp(c.x + dx, 0, c.x + c.w - MIN);
+        nw = c.w - (newX - c.x);
+        nx = newX;
+      }
+      if (h.includes('e')) {
+        nw = clamp(c.w + dx, MIN, 1 - c.x);
+      }
+      if (h.includes('n')) {
+        const newY = clamp(c.y + dy, 0, c.y + c.h - MIN);
+        nh = c.h - (newY - c.y);
+        ny = newY;
+      }
+      if (h.includes('s')) {
+        nh = clamp(c.h + dy, MIN, 1 - c.y);
+      }
+    }
+
+    // Ratio lock
+    const o = s.output;
+    if (o.ratioLocked && o.ratio && h !== 'move') {
+      const dims = state._previewDims;
+      const workW = dims.workW, workH = dims.workH;
+      const workAspect = workW / workH;
+      const targetAspect = o.ratio[0] / o.ratio[1];
+      // nh = nw * workAspect / targetAspect
+      const newNH = nw * workAspect / targetAspect;
+      // sesuaikan berdasarkan handle
+      if (h.includes('n') && !h.includes('s')) {
+        ny = c.y + c.h - newNH;
+        nh = newNH;
+      } else if (h.includes('s') && !h.includes('n')) {
+        nh = newNH;
+      } else {
+        nh = newNH;
+      }
+      // clamp
+      if (ny < 0) { ny = 0; nh = Math.min(nh, 1); }
+      if (ny + nh > 1) { nh = 1 - ny; nw = nh * targetAspect / workAspect; if (nx + nw > 1) nw = 1 - nx; }
+      if (nx + nw > 1) { nw = 1 - nx; nh = nw * workAspect / targetAspect; if (ny + nh > 1) nh = 1 - ny; }
+    }
+
+    s.crop = { x: nx, y: ny, w: nw, h: nh };
+    updateCropOverlay();
+    schedulePreviewRender();
+  }
+
+  function onUp() {
+    box.style.cursor = 'move';
+    state.cropDrag = null;
+    window.removeEventListener('pointermove', onMove);
+    // push history
+    pushHistory();
+  }
+
+  box.addEventListener('pointerdown', e => {
+    if (e.target.classList.contains('handle')) return;
+    startDrag(e, 'move');
+  });
+  $$('.handle', box).forEach(h => {
+    h.addEventListener('pointerdown', e => startDrag(e, h.dataset.dir));
+  });
+
+  // Drag gambar di luar crop? biarkan.
+}
+
+// ============================================================
+//  MODUL: TRANSFORM VIEW (zoom/pan)
+// ============================================================
+function applyStageTransform() {
+  const stage = $('#stage');
+  const v = state.view;
+  if (v.fit) {
+    stage.style.transform = 'translate(0,0) scale(1)';
+    $('#zoomLabel').textContent = 'Fit';
+  } else {
+    stage.style.transform = `translate(${v.panX}px,${v.panY}px) scale(${v.zoom})`;
+    $('#zoomLabel').textContent = Math.round(v.zoom * 100) + '%';
+  }
+}
+
+function resetViewFit() {
+  state.view = { zoom: 1, panX: 0, panY: 0, fit: true };
+  applyStageTransform();
+}
+
+function setupCanvasPanZoom() {
+  const area = $('#canvasArea');
+  const stage = $('#stage');
+
+  let pointers = new Map();
+  let lastDist = 0;
+  let lastCenter = null;
+  let panning = false, panStart = null;
+
+  area.addEventListener('pointerdown', e => {
+    if (state.tool === 'crop' && e.target.closest('#cropBox')) return;
+    if (e.target.closest('#emptyState')) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      panning = true;
+      panStart = { x: e.clientX, y: e.clientY, panX: state.view.panX, panY: state.view.panY };
+      area.setPointerCapture(e.pointerId);
+    } else if (pointers.size === 2) {
+      panning = false;
+      const pts = [...pointers.values()];
+      lastDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      lastCenter = { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 };
+      state.view.fit = false;
+    }
+  });
+
+  area.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1 && panning && panStart) {
+      const dx = e.clientX - panStart.x;
+      const dy = e.clientY - panStart.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) state.view.fit = false;
+      state.view.panX = panStart.panX + dx;
+      state.view.panY = panStart.panY + dy;
+      applyStageTransform();
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (lastDist > 0) {
+        const ratio = dist / lastDist;
+        state.view.zoom = clamp(state.view.zoom * ratio, 0.1, 8);
+        state.view.fit = false;
+        applyStageTransform();
+      }
+      lastDist = dist;
+    }
+  });
+
+  const endPointer = e => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) lastDist = 0;
+    if (pointers.size === 0) { panning = false; panStart = null; }
+  };
+  area.addEventListener('pointerup', endPointer);
+  area.addEventListener('pointercancel', endPointer);
+
+  // Wheel zoom
+  area.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    state.view.zoom = clamp(state.view.zoom * delta, 0.1, 8);
+    state.view.fit = false;
+    applyStageTransform();
+  }, { passive: false });
+
+  // Double tap
+  let lastTap = 0;
+  area.addEventListener('pointerup', e => {
+    if (state.tool === 'crop') return;
+    if (e.pointerType !== 'touch') return;
+    const now = Date.now();
+    if (now - lastTap < 300) {
+      resetViewFit();
+    }
+    lastTap = now;
+  });
+
+  // Zoom buttons
+  $('#btnZoomIn').onclick = () => {
+    state.view.zoom = clamp(state.view.zoom * 1.25, 0.1, 8);
+    state.view.fit = false; applyStageTransform();
+  };
+  $('#btnZoomOut').onclick = () => {
+    state.view.zoom = clamp(state.view.zoom / 1.25, 0.1, 8);
+    state.view.fit = false; applyStageTransform();
+  };
+  $('#btnZoomFit').onclick = resetViewFit;
+}
+
+// ============================================================
+//  MODUL: HISTOGRAM
+// ============================================================
+function drawHistogram(srcCanvas) {
+  const hc = $('#histogram canvas');
+  if (!hc) return;
+  const hctx = hc.getContext('2d');
+  const W = hc.width, H = hc.height;
+  hctx.clearRect(0, 0, W, H);
+
+  // Sample kecil
+  const sw = 128, sh = Math.max(1, Math.round(128 * srcCanvas.height / srcCanvas.width));
+  const tmp = document.createElement('canvas');
+  tmp.width = sw; tmp.height = sh;
+  const tctx = tmp.getContext('2d');
+  tctx.drawImage(srcCanvas, 0, 0, sw, sh);
+  const data = tctx.getImageData(0, 0, sw, sh).data;
+
+  const rH = new Uint32Array(256), gH = new Uint32Array(256), bH = new Uint32Array(256);
+  for (let i = 0; i < data.length; i += 4) {
+    rH[data[i]]++; gH[data[i+1]]++; bH[data[i+2]]++;
+  }
+  let max = 1;
+  for (let i = 0; i < 256; i++) {
+    if (rH[i] > max) max = rH[i];
+    if (gH[i] > max) max = gH[i];
+    if (bH[i] > max) max = bH[i];
+  }
+
+  hctx.globalCompositeOperation = 'lighter';
+  const drawChannel = (hist, color) => {
+    hctx.beginPath();
+    hctx.moveTo(0, H);
+    for (let i = 0; i < 256; i++) {
+      const x = i / 255 * W;
+      const y = H - (hist[i] / max) * (H - 6) - 2;
+      hctx.lineTo(x, y);
+    }
+    hctx.lineTo(W, H);
+    hctx.closePath();
+    hctx.fillStyle = color;
+    hctx.fill();
+  };
+  drawChannel(rH, 'rgba(255,60,60,.45)');
+  drawChannel(gH, 'rgba(60,255,60,.45)');
+  drawChannel(bH, 'rgba(60,120,255,.45)');
+  hctx.globalCompositeOperation = 'source-over';
+}
+
+// ============================================================
+//  MODUL: SEJARAH (UNDO/REDO)
+// ============================================================
+function snapshotState() {
+  const photo = getActivePhoto();
+  if (!photo) return null;
+  return deepClone(photo.state);
+}
+
+function initHistory() {
+  state.history = { stack: [], index: -1 };
+  pushHistory(true);
+  updateUndoRedoUI();
+}
+
+function pushHistory(silent=false) {
+  const snap = snapshotState();
+  if (!snap) return;
+  // Jangan simpan duplikat
+  const cur = state.history.stack[state.history.index];
+  if (cur && JSON.stringify(cur) === JSON.stringify(snap)) return;
+  state.history.stack = state.history.stack.slice(0, state.history.index + 1);
+  state.history.stack.push(snap);
+  if (state.history.stack.length > 50) {
+    state.history.stack.shift();
+  } else {
+    state.history.index++;
+  }
+  state.history.index = state.history.stack.length - 1;
+  updateUndoRedoUI();
+}
+
+function undo() {
+  if (state.history.index <= 0) return;
+  state.history.index--;
+  applyHistorySnapshot();
+}
+function redo() {
+  if (state.history.index >= state.history.stack.length - 1) return;
+  state.history.index++;
+  applyHistorySnapshot();
+}
+function applyHistorySnapshot() {
+  const snap = state.history.stack[state.history.index];
+  const photo = getActivePhoto();
+  if (!snap || !photo) return;
+  photo.state = deepClone(snap);
+  renderAllUI();
+  schedulePreviewRender();
+  updateUndoRedoUI();
+}
+function updateUndoRedoUI() {
+  $('#btnUndo').disabled = state.history.index <= 0;
+  $('#btnRedo').disabled = state.history.index >= state.history.stack.length - 1;
+}
+
+// ============================================================
+//  MODUL: TOOL SYSTEM (PLUGIN)
+// ============================================================
+const tools = {};
+function registerTool(def) {
+  tools[def.id] = def;
+}
+
+const CATEGORIES = [
+  { id: 'transform', name: 'Transformasi', icon: 'M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7zM4 13h7v7H4z' },
+  { id: 'color',     name: 'Warna',        icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14z' },
+  { id: 'effect',    name: 'Efek',         icon: 'M5 3v4M3 5h4M6 17v4M4 19h4M13 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' },
+  { id: 'view',      name: 'Tampilan',     icon: 'M2 12s4-8 10-8 10 8 10 8-4 8-10 8S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' },
+  { id: 'file',      name: 'Berkas',       icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' },
+];
+
+function buildToolSidebar() {
+  const inner = $('#toolSidebarInner');
+  inner.innerHTML = '';
+  for (const cat of CATEGORIES) {
+    const catTools = Object.values(tools).filter(t => t.category === cat.id);
+    if (!catTools.length) continue;
+    const collapsed = !!state.ui.catCollapsed[cat.id];
+    const el = document.createElement('div');
+    el.className = 'tool-cat' + (collapsed ? ' collapsed' : '');
+    el.dataset.cat = cat.id;
+    el.innerHTML = `
+      <button class="tool-cat-head" aria-expanded="${!collapsed}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${cat.icon}"/></svg>
+        <span>${cat.name}</span>
+        <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="tool-list"></div>
+    `;
+    const list = el.querySelector('.tool-list');
+    for (const t of catTools) {
+      const btn = document.createElement('button');
+      btn.className = 'tool-item' + (t.id === state.tool ? ' active' : '');
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg><span class="ti-name">${t.name}</span>`;
+      btn.onclick = () => activateTool(t.id);
+      list.appendChild(btn);
+    }
+    el.querySelector('.tool-cat-head').onclick = () => {
+      state.ui.catCollapsed[cat.id] = !state.ui.catCollapsed[cat.id];
+      el.classList.toggle('collapsed');
+      el.querySelector('.tool-cat-head').setAttribute('aria-expanded', !state.ui.catCollapsed[cat.id]);
+      dbSaveAll();
+    };
+    inner.appendChild(el);
+  }
+}
+
+function buildMobileNav() {
+  const nav = $('#mobileNav');
+  nav.innerHTML = '';
+  const cats = CATEGORIES.filter(c => Object.values(tools).some(t => t.category === c.id));
+  for (const cat of cats.slice(0, 4)) {
+    const btn = document.createElement('button');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${cat.icon}"/></svg><span>${cat.name}</span>`;
+    btn.onclick = () => {
+      // Buka panel tool pertama di kategori ini
+      const first = Object.values(tools).find(t => t.category === cat.id);
+      if (first) activateTool(first.id);
+    };
+    nav.appendChild(btn);
+  }
+  // Lainnya
+  const more = document.createElement('button');
+  more.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span>Lainnya</span>`;
+  more.onclick = () => openSearchPalette();
+  nav.appendChild(more);
+}
+
+function activateTool(id) {
+  if (!tools[id]) return;
+  // onDeactivate previous
+  if (tools[state.tool] && tools[state.tool].onDeactivate) {
+    tools[state.tool].onDeactivate();
+  }
+  state.tool = id;
+  // update sidebar
+  $$('.tool-item').forEach(el => el.classList.remove('active'));
+  // rebuild sidebar & find active
+  buildToolSidebar();
+  // set panel
+  const t = tools[id];
+  $('#panelTitleText').textContent = t.name;
+  $('#panelBody').innerHTML = typeof t.panel === 'function' ? t.panel() : t.panel;
+  if (t.onActivate) t.onActivate();
+  if (t.bind) t.bind();
+  // mobile: buka bottom sheet
+  if (window.innerWidth < 768) {
+    $('#propsPanel').classList.add('open');
+    $('#btnClosePanel').style.display = 'block';
+  }
+  // re-render
+  schedulePreviewRender();
+  if (id === 'crop') {
+    $('#cropOverlay').style.display = 'block';
+    updateCropOverlay();
+  } else {
+    $('#cropOverlay').style.display = 'none';
+  }
+  if (id === 'filter') buildFilterThumbs();
+  // push history untuk keamanan
+  // (jangan push di sini, biar tool yang handle)
+}
+
+// ============================================================
+//  MODUL: TOOL — PENYESUAIAN (ADJUST)
+// ============================================================
+registerTool({
+  id: 'adjust',
+  category: 'color',
+  name: 'Penyesuaian',
+  icon: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+  panel() {
+    let html = '<div class="field"><div class="chip-row" style="margin-bottom:12px">';
+    html += '<button class="chip" data-adj-reset>Reset Semua</button>';
+    html += '</div></div>';
+    for (const a of ADJUSTMENTS) {
+      html += `
+        <div class="field" data-adj-field="${a.key}">
+          <div class="field-label"><span>${a.name}</span><b data-val>0</b></div>
+          <input type="range" class="slider" data-adj="${a.key}" min="${a.min}" max="${a.max}" value="${a.def}">
+        </div>
+      `;
+    }
+    return html;
+  },
+  bind() {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    const s = photo.state;
+    // isi nilai
+    $$('[data-adj]').forEach(inp => {
+      const k = inp.dataset.adj;
+      inp.value = s.adj[k] || 0;
+      const field = inp.closest('[data-adj-field]');
+      field.querySelector('[data-val]').textContent = inp.value;
+      inp.addEventListener('input', () => {
+        s.adj[k] = parseFloat(inp.value);
+        field.querySelector('[data-val]').textContent = inp.value;
+        schedulePreviewRender();
+      });
+      inp.addEventListener('change', () => pushHistory());
+    });
+    const resetBtn = $('[data-adj-reset]');
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        for (const a of ADJUSTMENTS) s.adj[a.key] = a.def;
+        renderAllUI();
+        schedulePreviewRender();
+        pushHistory();
+      };
+    }
+  }
+});
+
+// ============================================================
+//  MODUL: TOOL — FILTER
+// ============================================================
+registerTool({
+  id: 'filter',
+  category: 'effect',
+  name: 'Filter',
+  icon: 'M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z',
+  panel() {
+    return `
+      <div class="field">
+        <div class="filter-grid" id="filterGrid"></div>
+      </div>
+      <div class="field">
+        <div class="field-label"><span>Kekuatan filter</span><b id="filterStrengthVal">100</b></div>
+        <input type="range" class="slider" id="filterStrength" min="0" max="100" value="100">
+      </div>
+    `;
+  },
+  bind() {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    const s = photo.state;
+    const grid = $('#filterGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const strengthEl = $('#filterStrength');
+    const strengthVal = $('#filterStrengthVal');
+    strengthEl.value = s.filter.strength;
+    strengthVal.textContent = s.filter.strength;
+
+    for (const f of FILTERS) {
+      const item = document.createElement('button');
+      item.className = 'filter-item' + (f.id === s.filter.id ? ' active' : '');
+      item.dataset.fid = f.id;
+      item.innerHTML = `<canvas width="80" height="80"></canvas><div class="fname">${f.name}</div>`;
+      item.onclick = () => {
+        s.filter.id = f.id;
+        $$('.filter-item').forEach(x => x.classList.remove('active'));
+        item.classList.add('active');
+        schedulePreviewRender();
+        pushHistory();
+      };
+      grid.appendChild(item);
+    }
+    // gambar thumbnail
+    drawFilterThumbs();
+    // bind strength
+    strengthEl.addEventListener('input', () => {
+      s.filter.strength = parseFloat(strengthEl.value);
+      strengthVal.textContent = strengthEl.value;
+      schedulePreviewRender();
+    });
+    strengthEl.addEventListener('change', () => pushHistory());
+  }
+});
+
+function drawFilterThumbs() {
+  const photo = getActivePhoto();
+  if (!photo) return;
+  const s = photo.state;
+  // Ambil versi kecil dari gambar (transformed + cropped)
+  const { canvas: base } = makeTransformedCanvas(photo, s);
+  const cropped = cropCanvasRegion(base, s.crop);
+  const size = 80;
+  const tmp = document.createElement('canvas');
+  tmp.width = size; tmp.height = size;
+  const tctx = tmp.getContext('2d');
+  // center-cover
+  const sc = Math.max(size / cropped.width, size / cropped.height);
+  const dw = cropped.width * sc, dh = cropped.height * sc;
+  tctx.drawImage(cropped, (size - dw)/2, (size - dh)/2, dw, dh);
+  const baseData = tctx.getImageData(0, 0, size, size);
+
+  $$('.filter-item').forEach(item => {
+    const fid = item.dataset.fid;
+    const f = FILTERS.find(x => x.id === fid);
+    const c = item.querySelector('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    const imgData = new ImageData(new Uint8ClampedArray(baseData.data), size, size);
+    // terapkan: filter saja (bukan adj user)
+    const adj = {};
+    if (f.adj) for (const k of Object.keys(f.adj)) adj[k] = f.adj[k];
+    applyAdjToImageData(imgData, adj);
+    ctx.putImageData(imgData, 0, 0);
+    if (f.adj && f.adj.blur > 0) {
+      const c2 = document.createElement('canvas');
+      c2.width = size; c2.height = size;
+      const c2x = c2.getContext('2d');
+      c2x.filter = `blur(${f.adj.blur * 0.08}px)`;
+      c2x.drawImage(c, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(c2, 0, 0);
+    }
+  });
+}
+function buildFilterThumbs() {
+  // fungsi untuk memanggil ulang saat tool filter aktif
+  setTimeout(drawFilterThumbs, 30);
+}
+
+// ============================================================
+//  MODUL: TOOL — CROP & BENTUK
+// ============================================================
+registerTool({
+  id: 'crop',
+  category: 'transform',
+  name: 'Crop & Bentuk',
+  icon: 'M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14',
+  panel() {
+    const photo = getActivePhoto();
+    const s = photo ? photo.state : null;
+    return `
+      <div class="field">
+        <div class="field-label"><span>Bentuk hasil</span></div>
+        <div class="chip-row" id="shapeRow">
+          ${['rect','circle','rounded','heart','star'].map(sh => {
+            const lbl = {rect:'Kotak',circle:'Lingkaran',rounded:'Bulat',heart:'Hati',star:'Bintang'}[sh];
+            return `<button class="chip ${s && s.shape===sh ? 'active':''}" data-shape="${sh}">${lbl}</button>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label"><span>Rasio crop</span></div>
+        <div class="ratio-grid" id="cropRatioGrid"></div>
+      </div>
+      <div class="field">
+        <div class="row between">
+          <span style="font-size:12px;color:var(--text-dim)">Kunci rasio</span>
+          <button class="chip ${s && s.output.ratioLocked ? 'active':''}" id="cropRatioLock">🔒 Kunci</button>
+        </div>
+      </div>
+      <div class="field">
+        <button class="btn block" id="cropReset">Reset Crop</button>
+      </div>
+      <div class="hint">Seret kotak atau handle di kanvas untuk mengatur crop. Grid sepertiga aktif dari tombol Grid di panel Tampilan.</div>
+    `;
+  },
+  bind() {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    const s = photo.state;
+    $$('#shapeRow .chip').forEach(b => {
+      b.onclick = () => {
+        s.shape = b.dataset.shape;
+        $$('#shapeRow .chip').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        schedulePreviewRender();
+        pushHistory();
+      };
+    });
+    // ratio grid
+    const grid = $('#cropRatioGrid');
+    if (grid) {
+      grid.innerHTML = '';
+      for (const p of RATIO_PRESETS.filter(p => p.cat === 'basic')) {
+        const b = document.createElement('button');
+        b.className = 'ratio-item' + (s.output.ratio && p.ratio && s.output.ratio[0]/s.output.ratio[1] === p.ratio[0]/p.ratio[1] ? ' active' : '');
+        b.textContent = p.name;
+        b.onclick = () => {
+          if (p.ratio) {
+            s.output.ratio = p.ratio;
+            s.output.ratioLocked = true;
+            adjustCropToRatio(photo, s);
+          } else {
+            s.output.ratio = null;
+          }
+          renderAllUI();
+          schedulePreviewRender();
+          pushHistory();
+        };
+        grid.appendChild(b);
+      }
+    }
+    const lockBtn = $('#cropRatioLock');
+    if (lockBtn) {
+      lockBtn.onclick = () => {
+        s.output.ratioLocked = !s.output.ratioLocked;
+        lockBtn.classList.toggle('active', s.output.ratioLocked);
+        pushHistory();
+      };
+    }
+    const reset = $('#cropReset');
+    if (reset) reset.onclick = () => {
+      s.crop = { x: 0, y: 0, w: 1, h: 1 };
+      s.output.ratio = null;
+      updateCropOverlay();
+      schedulePreviewRender();
+      pushHistory();
+    };
+    updateCropOverlay();
+  }
+});
+
+function adjustCropToRatio(photo, s) {
+  if (!s.output.ratio) return;
+  const dims = getWorkingDims(photo, s);
+  const workAspect = dims.w / dims.h;
+  const [rw, rh] = s.output.ratio;
+  const targetAspect = rw / rh;
+  let cw, ch;
+  if (targetAspect > workAspect) { cw = dims.w; ch = dims.w / targetAspect; }
+  else { ch = dims.h; cw = dims.h * targetAspect; }
+  s.crop = {
+    x: (dims.w - cw) / 2 / dims.w,
+    y: (dims.h - ch) / 2 / dims.h,
+    w: cw / dims.w,
+    h: ch / dims.h,
+  };
+}
+
+// ============================================================
+//  MODUL: TOOL — TRANSFORM (ROTATE/FLIP/STRAIGHTEN)
+// ============================================================
+registerTool({
+  id: 'transform',
+  category: 'transform',
+  name: 'Rotate & Flip',
+  icon: 'M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.4 2.6L21 8M21 3v5h-5',
+  panel() {
+    const photo = getActivePhoto();
+    const s = photo ? photo.state : null;
+    const tr = s ? s.transform : { rotate90:0, flipH:false, flipV:false, straighten:0 };
+    return `
+      <div class="field">
+        <div class="field-label"><span>Rotasi 90°</span></div>
+        <div class="row">
+          <button class="btn" id="rotCCW" title="Putar kiri 90°">↺ Kiri</button>
+          <button class="btn" id="rotCW" title="Putar kanan 90°">↻ Kanan</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label"><span>Cermin</span></div>
+        <div class="row">
+          <button class="btn ${tr.flipH ? 'accent' : ''}" id="flipH">Flip Horizontal</button>
+          <button class="btn ${tr.flipV ? 'accent' : ''}" id="flipV">Flip Vertikal</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label"><span>Straighten (luruskan)</span><b id="straightenVal">${tr.straighten}°</b></div>
+        <input type="range" class="slider" id="straighten" min="-45" max="45" value="${tr.straighten}">
+      </div>
+      <div class="field">
+        <button class="btn block" id="transformReset">Reset Transform</button>
+      </div>
+      <div class="hint">Rotasi 90° dan flip akan mengubah orientasi. Straighten memutar halus ±45°.</div>
+    `;
+  },
+  bind() {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    const s = photo.state;
+
+    const rot = (dir) => {
+      s.transform.rotate90 = (s.transform.rotate90 + dir + 4) % 4;
+      // jangan reset crop — biarkan user crop ulang
+      schedulePreviewRender();
+      renderAllUI();
+      pushHistory();
+    };
+    $('#rotCW').onclick = () => rot(1);
+    $('#rotCCW').onclick = () => rot(-1);
+    $('#flipH').onclick = () => { s.transform.flipH = !s.transform.flipH; renderAllUI(); schedulePreviewRender(); pushHistory(); };
+    $('#flipV').onclick = () => { s.transform.flipV = !s.transform.flipV; renderAllUI(); schedulePreviewRender(); pushHistory(); };
+    const st = $('#straighten');
+    st.addEventListener('input', () => {
+      s.transform.straighten = parseFloat(st.value);
+      $('#straightenVal').textContent = st.value + '°';
+      schedulePreviewRender();
+    });
+    st.addEventListener('change', () => pushHistory());
+    $('#transformReset').onclick = () => {
+      s.transform = { rotate90:0, flipH:false, flipV:false, straighten:0 };
+      renderAllUI();
+      schedulePreviewRender();
+      pushHistory();
+    };
+  }
+});
+
+// ============================================================
+//  MODUL: TOOL — RESIZE & RASIO (UNGGULAN)
+// ============================================================
+registerTool({
+  id: 'resize',
+  category: 'transform',
+  name: 'Ubah Skala & Rasio',
+  icon: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+  panel() {
+    const photo = getActivePhoto();
+    if (!photo) return '<div class="hint">Muat foto terlebih dahulu.</div>';
+    const s = photo.state;
+    const o = s.output;
+    const dims = getWorkingDims(photo, s);
+    const cropDims = computeCropDims(photo, s, dims.w, dims.h);
+    const outDims = computeOutputDims(photo, s, dims.w, dims.h);
+
+    const ratioLabel = o.ratio ? `${o.ratio[0]}:${o.ratio[1]}` : 'Bebas (crop)';
+
+    let html = '';
+    // Preset ratio
+    html += `<div class="field">
+      <div class="field-label"><span>Preset Rasio</span></div>
+      <div class="ratio-grid" id="ratioGrid"></div>
+    </div>`;
+
+    // Rasio kustom
+    html += `<div class="field">
+      <div class="field-label"><span>Rasio Kustom (W : H)</span></div>
+      <div class="dual">
+        <input type="number" class="input" id="ratioW" placeholder="W" min="1" value="${o.ratio ? o.ratio[0] : ''}">
+        <input type="number" class="input" id="ratioH" placeholder="H" min="1" value="${o.ratio ? o.ratio[1] : ''}">
+        <button class="btn sm" id="ratioApply">Set</button>
+      </div>
+      <div class="hint">Contoh: 7:5, 2.39:1. Isi kedua kolom lalu klik Set.</div>
+    </div>`;
+
+    // Kunci & orientasi
+    html += `<div class="field">
+      <div class="row between">
+        <span style="font-size:12px;color:var(--text-dim)">Kunci rasio</span>
+        <button class="chip ${o.ratioLocked ? 'active' : ''}" id="resizeLock">${o.ratioLocked ? '🔒 Terkunci' : '🔓 Bebas'}</button>
+      </div>
+      <div class="row between" style="margin-top:8px">
+        <span style="font-size:12px;color:var(--text-dim)">Orientasi</span>
+        <button class="btn sm" id="resizeSwap">↔ Tukar W/H</button>
+      </div>
+    </div>`;
+
+    // Unit & ukuran
+    html += `<div class="field">
+      <div class="field-label"><span>Satuan Ukuran</span></div>
+      <div class="chip-row" id="unitRow">
+        <button class="chip ${o.unit==='px'?'active':''}" data-unit="px">Piksel</button>
+        <button class="chip ${o.unit==='pct'?'active':''}" data-unit="pct">Persen</button>
+        <button class="chip ${o.unit==='cm'?'active':''}" data-unit="cm">cm + DPI</button>
+      </div>
+    </div>`;
+
+    // Konten unit
+    html += `<div class="field" id="unitPx" style="display:${o.unit==='px'?'block':'none'}">
+      <div class="dual">
+        <div><div class="field-label"><span>Lebar (px)</span></div><input type="number" class="input" id="outW" min="1" placeholder="auto" value="${o.width || ''}"></div>
+        <div><div class="field-label"><span>Tinggi (px)</span></div><input type="number" class="input" id="outH" min="1" placeholder="auto" value="${o.height || ''}"></div>
+      </div>
+    </div>`;
+
+    html += `<div class="field" id="unitPct" style="display:${o.unit==='pct'?'block':'none'}">
+      <div class="field-label"><span>Skala (%)</span><b id="pctVal">${o.percent}%</b></div>
+      <input type="range" class="slider" id="outPct" min="10" max="400" value="${o.percent}">
+    </div>`;
+
+    html += `<div class="field" id="unitCm" style="display:${o.unit==='cm'?'block':'none'}">
+      <div class="dual">
+        <div><div class="field-label"><span>Lebar (cm)</span></div><input type="number" class="input" id="outCmW" min="0.1" step="0.1" value="${o.cmW}"></div>
+        <div><div class="field-label"><span>Tinggi (cm)</span></div><input type="number" class="input" id="outCmH" min="0.1" step="0.1" value="${o.cmH}"></div>
+      </div>
+      <div class="field-label" style="margin-top:8px"><span>DPI</span></div>
+      <input type="number" class="input" id="outDpi" min="72" max="1200" value="${o.dpi}">
+    </div>`;
+
+    // Mode
+    html += `<div class="field">
+      <div class="field-label"><span>Mode Pemetaan</span></div>
+      <div class="chip-row" id="modeRow">
+        ${[
+          ['crop','Crop'],['fit','Fit'],['stretch','Stretch'],['expand','Perluas']
+        ].map(([v,l]) => `<button class="chip ${o.mode===v?'active':''}" data-mode="${v}">${l}</button>`).join('')}
+      </div>
+      <div class="hint">Mode berlaku saat rasio output berbeda dari rasio crop.</div>
+    </div>`;
+
+    // Background
+    html += `<div class="field">
+      <div class="field-label"><span>Latar (Fit/Perluas)</span></div>
+      <div class="chip-row" id="bgTypeRow">
+        <button class="chip ${o.bgType==='color'?'active':''}" data-bgtype="color">Warna</button>
+        <button class="chip ${o.bgType==='blur'?'active':''}" data-bgtype="blur">Blur</button>
+        <button class="chip ${o.bgType==='transparent'?'active':''}" data-bgtype="transparent">Transparan</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input type="color" id="outBg" value="${o.bg}" style="width:44px;height:34px;border-radius:6px;border:1px solid var(--border);background:transparent">
+        <span style="font-size:12px;color:var(--text-dim)">Warna latar</span>
+      </div>
+    </div>`;
+
+    // Info live
+    html += `<div class="divider"></div>
+    <div class="kv"><span>Crop aktif</span><b>${cropDims.w} × ${cropDims.h} px</b></div>
+    <div class="kv"><span>Output</span><b id="liveOutDims">${outDims.w} × ${outDims.h} px</b></div>
+    <div class="kv"><span>Rasio</span><b id="liveOutRatio">${ratioLabel}</b></div>
+    <div class="kv"><span>Dimensi sumber</span><b>${photo.width} × ${photo.height} px</b></div>
+    <div class="hint" style="margin-top:8px">Maks. sisi terpanjang ${MAX_SOURCE_DIM}px. Output bisa lebih kecil.</div>`;
+    return html;
+  },
+  bind() {
+    const photo = getActivePhoto();
+    if (!photo) return;
+    const s = photo.state;
+    const o = s.output;
+
+    // Ratio preset grid
+    const grid = $('#ratioGrid');
+    if (grid) {
+      grid.innerHTML = '';
+      for (const p of RATIO_PRESETS) {
+        const b = document.createElement('button');
+        b.className = 'ratio-item';
+        const active = p.ratio && o.ratio && (p.ratio[0]/p.ratio[1]).toFixed(4) === (o.ratio[0]/o.ratio[1]).toFixed(4);
+        if (active) b.classList.add('active');
+        b.textContent = p.name;
+        b.title = p.cat === 'paper' ? `${p.cm?.[0]}×${p.cm?.[1]} cm` : p.cat === 'platform' ? `${p.px?.[0]}×${p.px?.[1]} px` : p.name;
+        b.onclick = () => {
+          if (!p.ratio) {
+            o.ratio = null;
+          } else {
+            o.ratio = p.ratio;
+            o.ratioLocked = true;
+            if (p.cm) {
+              o.unit = 'cm';
+              o.cmW = p.cm[0]; o.cmH = p.cm[1];
+            } else if (p.px) {
+              o.unit = 'px';
+              o.width = p.px[0]; o.height = p.px[1];
+            }
+            adjustCropToRatio(photo, s);
+          }
+          renderAllUI();
+          schedulePreviewRender();
+          pushHistory();
+        };
+        grid.appendChild(b);
+      }
+    }
+
+    // Rasio kustom
+    $('#ratioApply').onclick = () => {
+      const rw = parseFloat($('#ratioW').value);
+      const rh = parseFloat($('#ratioH').value);
+      if (!rw || !rh || rw <= 0 || rh <= 0) { toast('Rasio tidak valid — isi angka positif', true); return; }
+      o.ratio = [rw, rh];
+      o.ratioLocked = true;
+      adjustCropToRatio(photo, s);
+      renderAllUI();
+      schedulePreviewRender();
+      pushHistory();
+    };
+
+    // Lock
+    $('#resizeLock').onclick = () => {
+      o.ratioLocked = !o.ratioLocked;
+      renderAllUI();
+      pushHistory();
+    };
+
+    // Swap
+    $('#resizeSwap').onclick = () => {
+      if (o.ratio) { o.ratio = [o.ratio[1], o.ratio[0]]; }
+      if (o.unit === 'px') { const t = o.width; o.width = o.height; o.height = t; }
+      if (o.unit === 'cm') { const t = o.cmW; o.cmW = o.cmH; o.cmH = t; }
+      if (o.unit === 'pct') { /* tidak relevan */ }
+      renderAllUI();
+      schedulePreviewRender();
+      pushHistory();
+    };
+
+    // Unit
+    $$('#unitRow .chip').forEach(b => {
+      b.onclick = () => {
+        o.unit = b.dataset.unit;
+        renderAllUI();
+        pushHistory();
+      };
+    });
+
+    // Inputs
+    const outW = $('#outW'), outH = $('#outH');
+    if (outW) outW.addEventListener('input', () => {
+      const v = parseFloat(outW.value) || 0;
+      o.width = v;
+      if (o.ratioLocked && o.ratio && v) {
+        o.height = Math.round(v * o.ratio[1] / o.ratio[0]);
+        if (outH) outH.value = o.height;
+      }
+      updateResizeLive();
+      schedulePreviewRender();
+    });
+    if (outW) outW.addEventListener('change', () => { renderAllUI(); pushHistory(); });
+    if (outH) outH.addEventListener('input', () => {
+      const v = parseFloat(outH.value) || 0;
+      o.height = v;
+      if (o.ratioLocked && o.ratio && v) {
+        o.width = Math.round(v * o.ratio[0] / o.ratio[1]);
+        if (outW) outW.value = o.width;
+      }
+      updateResizeLive();
+      schedulePreviewRender();
+    });
+    if (outH) outH.addEventListener('change', () => { renderAllUI(); pushHistory(); });
+
+    const outPct = $('#outPct');
+    if (outPct) outPct.addEventListener('input', () => {
+      o.percent = parseFloat(outPct.value);
+      $('#pctVal').textContent = o.percent + '%';
+      updateResizeLive();
+      schedulePreviewRender();
+    });
+    if (outPct) outPct.addEventListener('change', () => pushHistory());
+
+    const cmW = $('#outCmW'), cmH = $('#outCmH'), dpi = $('#outDpi');
+    if (cmW) cmW.addEventListener('input', () => { o.cmW = parseFloat(cmW.value) || 0; updateResizeLive(); schedulePreviewRender(); });
+    if (cmH) cmH.addEventListener('input', () => { o.cmH = parseFloat(cmH.value) || 0; updateResizeLive(); schedulePreviewRender(); });
+    if (dpi) dpi.addEventListener('input', () => { o.dpi = parseFloat(dpi.value) || 300; updateResizeLive(); schedulePreviewRender(); });
+    if (cmW) cmW.addEventListener('change', () => pushHistory());
+    if (cmH) cmH.addEventListener('change', () => pushHistory());
+    if (dpi) dpi.addEventListener('change', () => pushHistory());
+
+    // Mode
+    $$('#modeRow .chip').forEach(b => {
+      b.onclick = () => {
+        o.mode = b.dataset.mode;
+        renderAllUI();
+        pushHistory();
+      };
+    });
+    // Background
+    $$('#bgTypeRow .chip').forEach(b => {
+      b.onclick = () => {
+        o.bgType = b.dataset.bgtype;
+        renderAllUI();
+        pushHistory();
+      };
+    });
+    const bg = $('#outBg');
+    if (bg) bg.addEventListener('input', () => { o.bg = bg.value; schedulePreviewRender(); });
+    if (bg) bg.addEventListener('change', () => pushHistory());
+  }
+});
+
+function updateResizeLive() {
+  const photo = getActivePhoto();
+  if (!photo) return;
+  const s = photo.state;
+  const dims = getWorkingDims(photo, s);
+  const out = computeOutputDims(photo, s, dims.w, dims.h);
+  const el = $('#liveOutDims');
+  if (el) el.textContent = `${out.w} × ${out.h} px`;
+  const rl = $('#liveOutRatio');
+  if (rl) rl.textContent = s.output.ratio ? `${s.output.ratio[0]}:${s.output.ratio[1]}` : 'Bebas';
+}
+
+// ============================================================
+//  MODUL: TOOL — TAMPILAN (VIEW)
+// ============================================================
+registerTool({
+  id: 'view',
+  category: 'view',
+  name: 'Tampilan',
+  icon: 'M2 12s4-8 10-8 10 8 10 8-4 8-10 8S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  panel() {
+    return `
+      <div class="field">
+        <div class="row between">
+          <span style="font-size:13px">Grid sepertiga</span>
+          <button class="chip ${state.ui.grid ? 'active' : ''}" id="toggleGrid">${state.ui.grid ? 'Aktif' : 'Mati'}</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="row between">
+          <span style="font-size:13px">Histogram</span>
+          <button class="chip ${state.ui.histogram ? 'active' : ''}" id="toggleHist">${state.ui.histogram ? 'Aktif' : 'Mati'}</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="row between">
+          <span style="font-size:13px">Zoom</span>
+          <div class="row">
+            <button class="btn sm" id="vZoomOut">−</button>
+            <button class="btn sm" id="vZoomFit">Fit</button>
+            <button class="btn sm" id="vZoomIn">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <div class="field-label"><span>Info Foto</span></div>
+        <div id="photoInfo"></div>
+      </div>
+    `;
+  },
+  bind() {
+    $('#toggleGrid').onclick = () => {
+      state.ui.grid = !state.ui.grid;
+      renderAllUI();
+      updateCropOverlay();
+      dbSaveAll();
+    };
+    $('#toggleHist').onclick = () => {
+      state.ui.histogram = !state.ui.histogram;
+      $('#histogram').style.display = state.ui.histogram ? 'block' : 'none';
+      renderAllUI();
+      if (state.ui.histogram) drawHistogram($('#previewCanvas'));
+      dbSaveAll();
+    };
+    $('#vZoomIn').onclick = () => { state.view.zoom = clamp(state.view.zoom * 1.25, 0.1, 8); state.view.fit = false; applyStageTransform(); };
+    $('#vZoomOut').onclick = () => { state.view.zoom = clamp(state.view.zoom / 1.25, 0.1, 8); state.view.fit = false; applyStageTransform(); };
+    $('#vZoomFit').onclick = resetFit;
+    updatePhotoInfo();
+  }
+});
+function resetFit() { resetViewFit(); }
+
+function updatePhotoInfo() {
+  const photo = getActivePhoto();
+  const el = $('#photoInfo');
+  if (!el) return;
+  if (!photo) { el.innerHTML = '<div class="hint">Tidak ada foto.</div>'; return; }
+  const s = photo.state;
+  const dims = getWorkingDims(photo, s);
+  const out = computeOutputDims(photo, s, dims.w, dims.h);
+  el.innerHTML = `
+    <div class="kv"><span>Nama</span><b style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${photo.name}">${photo.name}</b></div>
+    <div class="kv"><span>Dimensi asli</span><b>${photo.width} × ${photo.height} px</b></div>
+    <div class="kv"><span>Ukuran berkas</span><b>${formatBytes(photo.size)}</b></div>
+    <div class="kv"><span>Tipe</span><b>${photo.type || '—'}</b></div>
+    <div class="kv"><span>Output</span><b>${out.w} × ${out.h} px</b></div>
+  `;
+}
+
+// ============================================================
+//  MODUL: UI GLOBAL
+// ============================================================
+function renderAllUI() {
+  buildToolSidebar();
+  buildMobileNav();
+  const photo = getActivePhoto();
+  const hasPhoto = !!photo;
+  $('#emptyState').style.display = hasPhoto ? 'none' : 'flex';
+  $('#stage').style.display = hasPhoto ? 'block' : 'none';
+  $('#thumbs').style.display = hasPhoto ? 'flex' : 'none';
+  $('#histogram').style.display = hasPhoto && state.ui.histogram ? 'block' : 'none';
+  $('#zoomControls').style.display = hasPhoto ? 'flex' : 'none';
+
+  // Thumbnails
+  renderThumbs();
+
+  // Aktifkan tool saat ini
+  if (hasPhoto && tools[state.tool]) {
+    const t = tools[state.tool];
+    $('#panelTitleText').textContent = t.name;
+    // jangan rebuild panel tiap kali kalau tool sama? rebind aman
+    $('#panelBody').innerHTML = typeof t.panel === 'function' ? t.panel() : t.panel;
+    if (t.bind) t.bind();
+    if (state.tool === 'filter') buildFilterThumbs();
+    if (state.tool === 'crop') updateCropOverlay();
+    if (state.tool === 'view') updatePhotoInfo();
+  }
+
+  // Undo/redo
+  updateUndoRedoUI();
+}
+
+function renderThumbs() {
+  const list = $('#thumbList');
+  if (!list) return;
+  list.innerHTML = '';
+  for (const p of state.photos) {
+    const el = document.createElement('button');
+    el.className = 'thumb' + (p.id === state.activeId ? ' active' : '');
+    el.title = p.name;
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    // thumbnail langsung dari bitmap (cover)
+    const bmp = p.bitmap;
+    const sc = Math.max(64 / p.width, 64 / p.height);
+    const dw = p.width * sc, dh = p.height * sc;
+    ctx.drawImage(bmp, (64 - dw)/2, (64 - dh)/2, dw, dh);
+    el.appendChild(c);
+    const x = document.createElement('div');
+    x.className = 'thumb-x'; x.textContent = '×';
+    x.onclick = (e) => { e.stopPropagation(); removePhoto(p.id); };
+    el.appendChild(x);
+    el.onclick = () => switchPhoto(p.id);
+    list.appendChild(el);
+  }
+}
+
+function switchPhoto(id) {
+  if (!state.photos.find(p => p.id === id)) return;
+  state.activeId = id;
+  state.history = { stack: [], index: -1 };
+  pushHistory();
+  renderAllUI();
+  schedulePreviewRender();
+  resetViewFit();
+  dbSaveAll();
+}
+
+function removePhoto(id) {
+  const idx = state.photos.findIndex(p => p.id === id);
+  if (idx < 0) return;
+  state.photos.splice(idx, 1);
+  if (state.activeId === id) {
+    state.activeId = state.photos[0]?.id || null;
+    state.history = { stack: [], index: -1 };
+    if (state.activeId) pushHistory();
+  }
+  renderAllUI();
+  if (state.activeId) schedulePreviewRender();
+  dbSaveAll();
+}
+
+// ============================================================
+//  MODUL: TEMA
+// ============================================================
+function applyTheme(theme) {
+  state.ui.theme = theme;
+  document.documentElement.dataset.theme = theme;
+  $('#iconMoon').style.display = theme === 'dark' ? 'block' : 'none';
+  $('#iconSun').style.display = theme === 'dark' ? 'none' : 'block';
+}
+function toggleTheme() {
+  applyTheme(state.ui.theme === 'dark' ? 'light' : 'dark');
+  dbSaveAll();
+}
+
+// ============================================================
+//  MODUL: PENCARIAN TOOL (CTRL+K)
+// ============================================================
+function openSearchPalette() {
+  const pal = $('#searchPalette');
+  pal.classList.add('show');
+  const inp = $('#searchInput');
+  inp.value = '';
+  inp.focus();
+  renderSearchResults('');
+}
+function closeSearchPalette() {
+  $('#searchPalette').classList.remove('show');
+}
+function renderSearchResults(q) {
+  const results = $('#searchResults');
+  results.innerHTML = '';
+  const all = Object.values(tools);
+  const ql = q.toLowerCase();
+  const filtered = all.filter(t => {
+    if (!ql) return true;
+    const cat = CATEGORIES.find(c => c.id === t.category);
+    return t.name.toLowerCase().includes(ql) || (cat && cat.name.toLowerCase().includes(ql));
+  });
+  if (!filtered.length) {
+    results.innerHTML = '<div style="padding:14px;font-size:13px;color:var(--text-faint);text-align:center">Tidak ada tool yang cocok.</div>';
+    return;
+  }
+  filtered.forEach((t, i) => {
+    const cat = CATEGORIES.find(c => c.id === t.category);
+    const btn = document.createElement('button');
+    btn.className = 'res-item' + (i === 0 ? ' sel' : '');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg><span>${t.name}</span><span class="cat">${cat ? cat.name : ''}</span>`;
+    btn.onclick = () => { activateTool(t.id); closeSearchPalette(); };
+    results.appendChild(btn);
+  });
+}
+
+// ============================================================
+//  MODUL: EKSPOR
+// ============================================================
+let exportFmt = 'image/png';
+let exportQuality = 92;
+
+function openExportModal() {
+  if (!getActivePhoto()) { toast('Muat foto terlebih dahulu', true); return; }
+  $('#exportModal').classList.add('show');
+  updateExportInfo();
+  estimateExportSize();
+}
+function closeExportModal() {
+  $('#exportModal').classList.remove('show');
+}
+
+function getExportDims() {
+  const photo = getActivePhoto();
+  if (!photo) return null;
+  const s = photo.state;
+  const dims = getWorkingDims(photo, s);
+  const out = computeOutputDims(photo, s, dims.w, dims.h);
+  return out;
+}
+
+function updateExportInfo() {
+  const dims = getExportDims();
+  if (!dims) return;
+  $('#exportDims').textContent = `${dims.w} × ${dims.h} px`;
+  const fmtNames = { 'image/png': 'PNG', 'image/jpeg': 'JPG', 'image/webp': 'WebP' };
+  $('#exportFmtInfo').textContent = fmtNames[exportFmt] || exportFmt;
+  $('#qualityField').style.display = exportFmt === 'image/png' ? 'none' : 'block';
+}
+
+async function exportToBlob(fmt, quality) {
+  const photo = getActivePhoto();
+  if (!photo) throw new Error('Tidak ada foto');
+  return await new Promise((resolve, reject) => {
+    // render di dalam timeout agar UI update
+    setTimeout(() => {
+      try {
+        const canvas = renderForExport(photo);
+        canvas.toBlob(blob => {
+          if (blob) resolve({ blob, canvas });
+          else reject(new Error('Gagal membuat blob'));
+        }, fmt, quality / 100);
+      } catch (err) { reject(err); }
+    }, 50);
+  });
+}
+
+async function estimateExportSize() {
+  const el = $('#exportEst');
+  el.textContent = 'menghitung…';
+  try {
+    const { blob } = await exportToBlob(exportFmt, exportQuality);
+    el.textContent = formatBytes(blob.size);
+    state._lastExportBlob = blob;
+  } catch (e) {
+    el.textContent = '—';
+  }
+}
+
+async function doExportDownload() {
+  showLoading('Mengekspor…');
+  try {
+    const { blob } = await exportToBlob(exportFmt, exportQuality);
+    const ext = exportFmt === 'image/png' ? 'png' : exportFmt === 'image/jpeg' ? 'jpg' : 'webp';
+    const photo = getActivePhoto();
+    const baseName = (photo.name || 'foto').replace(/\.[^.]+$/, '');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${baseName}_pixelforge.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('Foto berhasil diekspor');
+    closeExportModal();
+  } catch (e) {
+    toast('Gagal ekspor: ' + e.message, true);
+  }
+  hideLoading();
+}
+
+async function copyToClipboard() {
+  try {
+    const { blob } = await exportToBlob(exportFmt, exportQuality);
+    if (!navigator.clipboard || !window.ClipboardItem) {
+      toast('Clipboard tidak didukung browser ini', true); return;
+    }
+    await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+    toast('Disalin ke clipboard');
+  } catch (e) {
+    toast('Gagal menyalin: ' + e.message, true);
+  }
+}
+
+async function applyTargetSize() {
+  if (exportFmt === 'image/png') { toast('Target ukuran hanya untuk JPG/WebP', true); return; }
+  const targetKB = parseFloat($('#targetSize').value);
+  if (!targetKB || targetKB <= 0) { toast('Isi target ukuran', true); return; }
+  const targetBytes = targetKB * 1024;
+  showLoading('Menyesuaikan ukuran…');
+  try {
+    // Cari kualitas optimal dengan binary search
+    let lo = 10, hi = 100, best = null;
+    for (let i = 0; i < 7; i++) {
+      const mid = Math.round((lo + hi) / 2);
+      const { blob } = await exportToBlob(exportFmt, mid);
+      if (blob.size <= targetBytes) { best = { blob, q: mid }; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    if (best) {
+      exportQuality = best.q;
+      $('#exportQuality').value = best.q;
+      $('#qualityVal').textContent = best.q;
+      $('#exportEst').textContent = formatBytes(best.blob.size);
+      state._lastExportBlob = best.blob;
+      toast(`Kualitas disetel ke ${best.q} (${formatBytes(best.blob.size)})`);
+    } else {
+      toast('Tidak dapat mencapai target — coba kualitas minimum', true);
+    }
+  } catch (e) {
+    toast('Gagal: ' + e.message, true);
+  }
+  hideLoading();
+}
+
+async function shareExport() {
+  if (!navigator.share) { toast('Web Share tidak didukung', true); return; }
+  try {
+    const { blob } = await exportToBlob(exportFmt, exportQuality);
+    const file = new File([blob], 'foto_pixelforge.' + (exportFmt === 'image/png' ? 'png' : exportFmt === 'image/jpeg' ? 'jpg' : 'webp'), { type: exportFmt });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Foto diedit dengan PixelForge' });
+    } else {
+      toast('Berbagi berkas tidak didukung', true);
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') toast('Gagal berbagi: ' + e.message, true);
+  }
+}
+
+// ============================================================
+//  MODUL: BINDING UI UTAMA
+// ============================================================
+function setupUI() {
+  // Theme
+  $('#btnTheme').onclick = toggleTheme;
+
+  // Search
+  $('#btnSearch').onclick = openSearchPalette;
+  $('#searchInput').addEventListener('input', e => renderSearchResults(e.target.value));
+  $('#searchPalette').addEventListener('click', e => { if (e.target.id === 'searchPalette') closeSearchPalette(); });
+
+  // Undo/Redo
+  $('#btnUndo').onclick = undo;
+  $('#btnRedo').onclick = redo;
+
+  // Compare (tahan)
+  const btnCompare = $('#btnCompare');
+  btnCompare.addEventListener('pointerdown', () => {
+    if (!getActivePhoto()) return;
+    state.ui.compare = true;
+    // Render versi tanpa penyesuaian
+    renderCompare();
+  });
+  const endCompare = () => {
+    if (!state.ui.compare) return;
+    state.ui.compare = false;
+    schedulePreviewRender();
+  };
+  btnCompare.addEventListener('pointerup', endCompare);
+  btnCompare.addEventListener('pointerleave', endCompare);
+
+  // Upload
+  $('#btnUpload').onclick = () => $('#fileInput').click();
+  $('#fileInput').onchange = e => {
+    if (e.target.files.length) handleFiles(e.target.files);
+    e.target.value = '';
+  };
+  $('#thumbAdd').onclick = () => $('#fileInput').click();
+  $('#btnCamera').onclick = () => $('#cameraInput').click();
+  $('#cameraInput').onchange = e => {
+    if (e.target.files.length) handleFiles(e.target.files);
+    e.target.value = '';
+  };
+  $('#btnPaste').onclick = async () => {
+    try {
+      const items = await navigator.clipboard.read();
+      const files = [];
+      for (const item of items) {
+        for (const type of item.types) {
+          if (type.startsWith('image/')) {
+            const blob = await item.getType(type);
+            files.push(new File([blob], 'tempel.' + type.split('/')[1], { type }));
+          }
+        }
+      }
+      if (files.length) handleFiles(files);
+      else toast('Clipboard tidak berisi gambar', true);
+    } catch (e) { toast('Gagal membaca clipboard: ' + e.message, true); }
+  };
+
+  // Drag & drop
+  const app = $('#app');
+  ['dragenter','dragover'].forEach(ev => app.addEventListener(ev, e => {
+    e.preventDefault();
+    $('#emptyState').classList.add('dragover');
+  }));
+  ['dragleave','drop'].forEach(ev => app.addEventListener(ev, e => {
+    e.preventDefault();
+    $('#emptyState').classList.remove('dragover');
+  }));
+  app.addEventListener('drop', e => {
+    if (e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleFiles(e.dataTransfer.files);
+    }
+  });
+
+  // Paste global
+  window.addEventListener('paste', e => {
+    if (!e.clipboardData) return;
+    const items = e.clipboardData.items;
+    const files = [];
+    for (const it of items) {
+      if (it.type.startsWith('image/')) {
+        const f = it.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length) handleFiles(files);
+  });
+
+  // Export modal
+  $('#btnExport').onclick = openExportModal;
+  $('#btnCloseExport').onclick = closeExportModal;
+  $('#exportModal').addEventListener('click', e => { if (e.target.id === 'exportModal') closeExportModal(); });
+  $$('#exportFormatRow .chip').forEach(b => {
+    b.onclick = () => {
+      exportFmt = b.dataset.fmt;
+      $$('#exportFormatRow .chip').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      updateExportInfo();
+      estimateExportSize();
+    };
+  });
+  $('#exportQuality').addEventListener('input', e => {
+    exportQuality = parseFloat(e.target.value);
+    $('#qualityVal').textContent = e.target.value;
+  });
+  $('#exportQuality').addEventListener('change', () => estimateExportSize());
+  $('#btnApplyTarget').onclick = applyTargetSize;
+  $('#btnCopyClip').onclick = copyToClipboard;
+  $('#btnDoExport').onclick = doExportDownload;
+
+  // Close panel (mobile)
+  $('#btnClosePanel').onclick = () => {
+    $('#propsPanel').classList.remove('open');
+    $('#btnClosePanel').style.display = 'none';
+  };
+
+  // Shortcuts
+  window.addEventListener('keydown', e => {
+    const tag = document.activeElement.tagName;
+    const isInput = tag === 'INPUT' || tag === 'TEXTAREA';
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault(); openSearchPalette(); return;
+    }
+    if (e.key === 'Escape') {
+      if ($('#searchPalette').classList.contains('show')) closeSearchPalette();
+      else if ($('#exportModal').classList.contains('show')) closeExportModal();
+      return;
+    }
+    if (isInput) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); redo(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); openExportModal(); }
+    if (e.key === '?') { /* cheat sheet — tahap 2 */ toast('Bantuan shortcut menyusul di Tahap 2'); }
+  });
+
+  // Resize
+  window.addEventListener('resize', () => {
+    if (getActivePhoto()) {
+      schedulePreviewRender();
+      // Sesuaikan crop overlay
+      setTimeout(updateCropOverlay, 50);
+    }
+  });
+
+  // Crop interaction
+  setupCropInteraction();
+  setupCanvasPanZoom();
+
+  // Filter input di panel — auto bind setelah render ulang (dilakukan di renderAllUI)
+}
+
+function renderCompare() {
+  // Render versi sebelum penyesuaian (adjustments = 0, filter none)
+  const photo = getActivePhoto();
+  if (!photo) return;
+  const s = deepClone(photo.state);
+  s.adj = makePhotoState().adj;
+  s.filter = { id: 'none', strength: 100 };
+  const tmpPhoto = { ...photo, state: s };
+  // gunakan renderPreviewSync yang dimodifikasi? Lebih sederhana: render langsung
+  const canvas = $('#previewCanvas');
+  const ctx = canvas.getContext('2d');
+  const { canvas: base } = makeTransformedCanvas(photo, s);
+  const showFull = state.tool === 'crop';
+  let work = showFull ? base : cropCanvasRegion(base, s.crop);
+  // tanpa adjustments
+  canvas.width = work.width; canvas.height = work.height;
+  ctx.drawImage(work, 0, 0);
+}
+
+// ============================================================
+//  MODUL: INISIALISASI
+// ============================================================
+async function init() {
+  // Tema default mengikuti preferensi sistem
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(prefersDark ? 'dark' : 'light');
+
+  // Bangun UI awal
+  buildToolSidebar();
+  buildMobileNav();
+  setupUI();
+
+  // Muat sesi tersimpan
+  const { items, meta } = await dbLoadAll();
+  if (meta && meta.ui) {
+    Object.assign(state.ui, meta.ui);
+    applyTheme(state.ui.theme || 'dark');
+    $('#histogram').style.display = state.ui.histogram ? 'block' : 'none';
+  }
+  if (items && items.length) {
+    showLoading('Memulihkan sesi…');
+    for (const it of items) {
+      if (!it.blob) continue;
+      try {
+        const bmp = await loadBitmapFromBlob(it.blob);
+        const { w, h } = bitmapDims(bmp);
+        state.photos.push({
+          id: it.id, name: it.name, blob: it.blob, bitmap: bmp,
+          width: w, height: h, size: it.size || 0,
+          type: it.type || 'image/*', lastModified: it.lastModified || Date.now(),
+          state: it.state || makePhotoState(),
+        });
+      } catch (e) { console.warn('Gagal memulihkan foto:', e); }
+    }
+    if (state.photos.length) {
+      state.activeId = (meta && meta.activeId && state.photos.find(p => p.id === meta.activeId))
+        ? meta.activeId : state.photos[0].id;
+      initHistory();
+      renderAllUI();
+      schedulePreviewRender();
+      hideLoading();
+      toast('Sesi dipulihkan');
+    }
+  }
+
+  // Aktifkan tool default
+  if (!tools[state.tool]) state.tool = 'adjust';
+  if (getActivePhoto()) {
+    activateTool(state.tool);
+  }
+
+  // Simpan otomatis berkala
+  setInterval(() => { if (state.photos.length) dbSaveAll(); }, 15000);
+}
+
+// ============================================================
+//  PLACEHOLDER TOOL TAMBAHAN (TAHAP 2 & 3)
+// ============================================================
+// [[SISIP-TOOL]]
+
+init();
+</script>
+</body>
+</html>
